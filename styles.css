@@ -603,3 +603,14 @@ fieldset > .hint { margin: -2px 0 8px; }
 .dpick-b:hover { background: var(--bg2); }
 .dpick-b .ic { width: 20px; height: 20px; pointer-events: none; }
 .dpick-b input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+
+/* tổng quan trả nợ tháng hiện tại ở đầu tab Khoản vay */
+.mdue { margin-bottom: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 12%, var(--card)), color-mix(in srgb, var(--ac2) 10%, var(--card))); }
+.mdue-h { font-size: 13px; font-weight: 600; color: var(--tx2); }
+.mdue-v { font-size: 28px; font-weight: 800; margin: 2px 0 6px; letter-spacing: -.5px; }
+.mdue-s { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--tx2); }
+.mdue-s b { color: var(--tx); }
+.mdue-l { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.mdue-l li { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: baseline; padding: 8px 10px; border-radius: 10px; border-left: 4px solid var(--gc); background: color-mix(in srgb, var(--gc) 8%, var(--card)); }
+.mdue-l small { grid-column: 2 / -1; color: var(--tx2); font-size: 12px; }
+.mdue-d { font-size: 13px; color: var(--tx2); }

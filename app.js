@@ -1,7 +1,7 @@
 'use strict';
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script */
 
-const APP_VERSION = '3.22';
+const APP_VERSION = '3.23';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 20000, 25000, 30000, 40000, 50000, 100000, 200000, 500000];
@@ -737,7 +737,8 @@ function rateTableHtml(c) {
 }
 
 /* ---------- khối thu gọn dùng chung (collapse) ---------- */
-const collOpen = new Set(load('cthn.coll', []));
+// các mục con của khoản vay luôn thu gọn khi mở app (mục khác như ngân sách, danh mục vẫn nhớ trạng thái)
+const collOpen = new Set(load('cthn.coll', []).filter(k => !/^(rate-|sched-|done-loans)/.test(k)));
 /** key: ghi nhớ trạng thái mở; opts: { sub, extra, cls, open (mặc định), acc (thu gọn kiểu chỉ mở 1 khoản vay) } */
 function coll(key, title, body, opts = {}) {
   const open = opts.acc ? opts.open : collOpen.has(key);
@@ -951,16 +952,24 @@ function doneCardHtml(c) {
     ${scheduleHtml(c)}
     <p class="muted locked"><svg class="ic"><use href="#i-check"/></svg>Khoản vay đã kết thúc nên chỉ xem, không sửa được.</p></div>`;
 }
+/** tổng quan trên cùng: tiền phải trả nợ trong tháng hiện tại (gốc thật bỏ ra + lãi), tách từng khoản vay */
+function monthDueHtml(today) {
+  const mm = today.slice(0, 7), gs = debtModel();
+  const items = gs.flatMap(g => g.rows.filter(r => r.thang === mm).map(r => ({ g, r }))).sort((a, b) => a.r.ngay.localeCompare(b.r.ngay));
+  const t = r => r.cash + r.lai, tot = items.reduce((a, x) => a + t(x.r), 0), paid = items.filter(x => x.r.da_qua).reduce((a, x) => a + t(x.r), 0);
+  const head = `<div class="mdue-h"><span>Phải trả nợ tháng ${mm.slice(5)}/${mm.slice(0, 4)}</span></div>`;
+  if (!items.length) return `<div class="card mdue">${head}<div class="mdue-v">0 đ</div><p class="muted">Tháng này không có kỳ trả nợ nào.</p></div>`;
+  return `<div class="card mdue">${head}<div class="mdue-v">${fmt(tot)} đ</div>
+    <div class="mdue-s"><span>Đã trả <b>${fmt(paid)} đ</b></span><span>Còn phải trả <b>${fmt(tot - paid)} đ</b></span></div>
+    <ul class="mdue-l">${items.map(({ g, r }) => `<li style="--gc:${g.color}"><span class="ms-g">${esc(g.short)}</span><span class="mdue-d">${fmtD(r.ngay)}${r.da_qua ? ' · đã qua' : ' · ' + fmtLeft(r.ngay)}</span><b>${fmt(t(r))} đ</b><small>gốc ${fmt(r.cash)} · lãi ${fmt(r.lai)}</small></li>`).join('')}</ul></div>`;
+}
 function renderLoans() {
   const today = todayStr(), loans = conf().loans || [];
   if (!loans.length) { $('#loanCards').innerHTML = '<div class="card empty">Chưa có khoản vay. Nạp file dữ liệu ban đầu hoặc bấm “Thêm khoản vay”.</div>'; return; }
   const ctx = loans.map((l, i) => loanCtx(l, i, today));
   const active = ctx.filter(c => !loanDone(c)), done = ctx.filter(loanDone);
-  if (openLoan === null) { // lần đầu: mở khoản sắp đến hạn nhất
-    const nx = active.filter(c => c.s && c.s.ky_toi).sort((a, b) => a.s.ky_toi.ngay.localeCompare(b.s.ky_toi.ngay))[0];
-    openLoan = nx ? nx.l.id : '';
-  }
-  let html = active.map(c => c.s ? loanCardHtml(c, loans, today)
+  if (openLoan === null) openLoan = '';   // lần đầu: thu gọn hết, xem nhanh ở phần tổng quan phía trên
+  let html = monthDueHtml(today) + active.map(c => c.s ? loanCardHtml(c, loans, today)
     : `<div class="loan"><div class="loan-h"><h3>${esc(c.l.ten)}</h3><button class="btn sm" data-edit="${c.i}">Sửa</button></div><p class="muted">Cấu hình lỗi: ${esc(c.err)}</p></div>`).join('');
   if (done.length) html += coll('done-loans', 'Khoản vay đã tất toán / đã đảo nợ', done.map(doneCardHtml).join(''), { cls: 'loan', sub: `${done.length} khoản · tổng lãi đã trả ${fmt(done.reduce((a, c) => a + c.s.rows.reduce((b, r) => b + r.lai, 0), 0))} đ` });
   $('#loanCards').innerHTML = html;
