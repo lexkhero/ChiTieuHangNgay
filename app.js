@@ -1,10 +1,10 @@
 'use strict';
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script */
 
-const APP_VERSION = '3.23';
+const APP_VERSION = '3.24';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
-const QUICK_AMT = [10000, 20000, 25000, 30000, 40000, 50000, 100000, 200000, 500000];
+const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
 const LS = { cfg: 'cthn.cfg', recs: 'cthn.records', map: 'cthn.map', pend: 'cthn.pending', last: 'cthn.last', conf: 'cthn.config' };
 
 const $ = s => document.querySelector(s);
@@ -1509,7 +1509,7 @@ function init() {
   rebuildCatOptions();
   $('#appVer').textContent = APP_VERSION;
   $('#quickAmt').innerHTML = QUICK_AMT.map(v => `<button type="button" data-v="${v}">${v >= 1e6 ? v / 1e6 + 'tr' : v / 1000 + 'k'}</button>`).join('');
-  $('#quickAmt').onclick = e => { const b = e.target.closest('button'); if (b) $('#f-tien').value = fmt(+b.dataset.v); };
+  $('#quickAmt').onclick = e => { const b = e.target.closest('button'); if (b) { $('#f-tien').value = fmt(+b.dataset.v); updateShare(); } };
   $('#quickNames').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     $('#f-ten').value = b.dataset.n; state.form.catTouched = false; autoCategory();
