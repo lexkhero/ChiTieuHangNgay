@@ -1,3 +1,6 @@
+> **Bản 4.3 – Danh sách theo người thu gọn được.** Mỗi người là một mục, bấm vào để mở; khoản chi nằm thụt vào trong, chia Sinh hoạt / Phát sinh
+> như hai cột trên sổ tháng. App nhớ mục nào đang mở; đang tìm hoặc lọc thì tự mở sẵn kết quả.
+
 > **Bản 4.2 – xem và chép được mã SECRET** ở Cài đặt → Google Sheet: hình con mắt để hiện mã, hình hai tờ giấy để chép mã,
 > nút **Chép cả hai** chép luôn địa chỉ /exec và mã; sang app khác dán vào một trong hai ô là điền đủ.
 
@@ -191,7 +194,8 @@ Thanh dưới: Danh sách, Tổng hợp, nút **+** (Nhập), Khoản vay, Cài 
 - Mất mạng vẫn nhập được. Khoản chi hiện chữ "chờ gửi" và tự gửi lên Sheet khi có mạng. Bấm nhãn trạng thái ở góc trên để gửi ngay; lý do chưa gửi được xem ở đầu tab Cài đặt.
 
 ### Danh sách
-- Bấm tên tháng để mở lịch chọn tháng, có sẵn tổng chi từng tháng. Bấm vào người để lọc, tìm theo tên không cần dấu, xem theo người hoặc theo ngày.
+- Bấm tên tháng để mở lịch chọn tháng, có sẵn tổng chi từng tháng. Bấm vào hình người ở trên để lọc, tìm theo tên không cần dấu, xem theo người hoặc theo ngày.
+- Theo người: bấm vào tên để mở hoặc thu gọn khoản chi của người đó; "Mở hết" / "Thu gọn hết" cho cả danh sách.
 
 ### Tổng hợp
 - Mở ra ở tháng hiện tại, có so với tháng trước; bấm "Cả năm" để xem cả năm. Chọn cả nhà hoặc từng người.

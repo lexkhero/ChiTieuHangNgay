@@ -1,5 +1,5 @@
 // Cache giao diện để mở được khi mất mạng. Dữ liệu (Apps Script) luôn lấy qua mạng.
-const CACHE = 'cthn-v4-2';
+const CACHE = 'cthn-v4-3';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'ui.js', 'classifier.js', 'loan-engine.js', 'manifest.json', 'icons/icon5-180.png', 'icons/icon5-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

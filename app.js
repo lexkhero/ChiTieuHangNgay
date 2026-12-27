@@ -2,7 +2,7 @@
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script.
  * Thành phần giao diện dùng chung (tờ tiền, khung trượt, thông báo, hỏi lại…) nằm ở ui.js. */
 
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
@@ -455,7 +455,7 @@ function recHtml(r, pend, mode) {
   const kind = r.loai && r.loai !== 'Chung' ? r.loai : '', ngay = r.ngay ? WD[wdOf(r.ngay)] + ' ' + dmy(r.ngay) : monthShort(r.thang);
   const who = mode === 'nguoi' ? '' : dotHtml(r.nguoi) + `<span class="sr">${esc(r.nguoi)}</span>`;
   const note = r.ghichu && !isSheetRef(r.ghichu) ? `<span class="note-t">${esc(r.ghichu)}</span>` : '';
-  return `<li class="rec" data-id="${esc(r.id)}" role="button" tabindex="0">${catTile(r.hangmuc)}<div class="body"><span class="t">${esc(r.ten)}</span>${note}<span class="m">${who}<span>${esc(catShort(r.hangmuc))}${mode !== 'ngay' && kind ? ', ' + esc(kind.toLowerCase()) : ''}</span></span></div>
+  return `<li class="rec" data-id="${esc(r.id)}" role="button" tabindex="0">${catTile(r.hangmuc)}<div class="body"><span class="t">${esc(r.ten)}</span>${note}<span class="m">${who}<span>${esc(catShort(r.hangmuc))}${mode === 'top' && kind ? ', ' + esc(kind.toLowerCase()) : ''}</span></span></div>
     <div class="amt"><b>${fmt(r.tien)}</b><small${pend.has(r.id) ? ' class="pend">chờ gửi' : '>' + esc(mode === 'ngay' ? kind : ngay)}</small></div></li>`;
 }
 const emptyHtml = (ic, msg) => `<div class="empty">${icon(ic)}${msg}</div>`;
@@ -527,29 +527,46 @@ function renderList() {
   $('#ds-clear').hidden = !dsPerson;
   seg($('#ds-view'), 'view', dsView);
   const pend = pendingIds();
-  const sortFn = (a, b) => (b.ngay || b.thang).localeCompare(a.ngay || a.thang) || (a.id < b.id ? 1 : -1);
   let html = '';
   if (!rs.length) html = syncing && !state.server.length ? '<div class="skel"></div>'.repeat(6)
     : `<div class="card">${emptyHtml('i-search', q || hm || dsPerson ? 'Không có khoản chi nào khớp với bộ lọc.' : 'Chưa có khoản chi nào trong thời gian này. Bấm nút + ở giữa để nhập.')}${q || hm || dsPerson ? '<button type="button" class="more" data-noloc>Bỏ hết bộ lọc</button>' : ''}</div>`;
   else if (dsView === 'nguoi') {
-    const secs = people().filter(p => rs.some(r => r.nguoi === p)).map(p => {
-      const list = rs.filter(r => r.nguoi === p).sort(sortFn);
-      const tot = list.reduce((s, r) => s + r.tien, 0), lim = dsLimit[p] || 80;
-      const kinds = [...groupSum(list, 'loai')].filter(([k]) => k !== 'Chung').map(([k, g]) => `<span>${esc(k)} ${fmt(g[0])}</span>`).join('');
-      return `<section class="psec"><div class="psec-h">${dotHtml(p)}<h3>${esc(p)}<small>${kinds || `<span>${list.length} khoản</span>`}</small></h3><b class="sum">${fmt(tot)} đ</b></div>
-        <ul class="rec-list">${list.slice(0, lim).map(r => recHtml(r, pend, 'nguoi')).join('')}</ul>
-        ${list.length > lim ? `<button type="button" class="more" data-more="${esc(p)}">Hiện thêm (còn ${list.length - lim} khoản)</button>` : ''}</section>`;
-    });
-    html = `<div class="people-grid">${secs.join('')}</div>`;
+    dsRs = rs; const loc = [q, hm, dsPerson].join('|'); if (loc !== dsLoc) { dsLoc = loc; dsDong.clear(); }
+    const co = people().filter(p => rs.some(r => r.nguoi === p)), n = co.filter(p => p !== 'Chung').length;
+    html = `${co.length > 1 ? `<div class="ds-all"><span>${n} người${n < co.length ? ' và Chung' : ''}</span><button type="button" class="link" data-mohet></button></div>` : ''}<div class="people-grid">${co.map(p => {
+      const g = rs.filter(r => r.nguoi === p), mo = dsMo(p);
+      return `<section class="coll nguoi${mo ? ' open' : ''}" style="--pc:${pcol(p)}"><button type="button" class="coll-h" data-nguoi="${esc(p)}" aria-expanded="${mo}">${dotHtml(p)}<span class="coll-t"><b>${esc(p)}</b><small>${fmt(g.length)} khoản</small></span><b class="sum">${fmt(g.reduce((a, r) => a + r.tien, 0))} đ</b>${icon('i-down', 'chev')}</button>
+        <div class="coll-b"><div class="coll-i">${mo ? thanNguoi(p) : ''}</div></div></section>`; }).join('')}</div>`;
   } else {
     const tot = new Map(); for (const r of rs) { const k = r.ngay || r.thang; tot.set(k, (tot.get(k) || 0) + r.tien); }
     const lim = dsLimit.ngay || 300, by = new Map();
-    for (const r of [...rs].sort(sortFn).slice(0, lim)) { const k = r.ngay || r.thang; by.has(k) ? by.get(k).push(r) : by.set(k, [r]); }
+    for (const r of [...rs].sort(dsSort).slice(0, lim)) { const k = r.ngay || r.thang; by.has(k) ? by.get(k).push(r) : by.set(k, [r]); }
     html = [...by].map(([k, list]) => `<div class="dayh" data-day="${k}"><span>${k.length > 7 ? dayTitle(k) : `<b>${monthLabel(k)}</b>, sổ cũ không ghi ngày`}</span><b class="sum">${fmt(tot.get(k))}</b></div><ul class="group rec-list">${list.map(r => recHtml(r, pend, 'ngay')).join('')}</ul>`).join('')
       + (rs.length > lim ? `<div class="card flush"><button type="button" class="more" data-more="ngay">Hiện thêm (còn ${rs.length - lim} khoản)</button></div>` : '');
   }
-  $('#dsList').innerHTML = html;
+  $('#dsList').innerHTML = html; nhanMoHet();
 }
+/* Danh sách theo người: mỗi người một mục thu gọn được. Bình thường nhớ mục đang mở (khóa 'ds-<tên>' trong collOpen);
+   đang lọc hoặc tìm thì mở sẵn hết để thấy ngay kết quả, đóng mục nào chỉ tính cho lần lọc đó */
+let dsRs = [], dsLoc = '||'; const dsDong = new Set();
+const dsSort = (a, b) => (b.ngay || b.thang).localeCompare(a.ngay || a.thang) || (a.id < b.id ? 1 : -1);
+const dsMo = p => (dsLoc === '||' ? collOpen.has('ds-' + p) : !dsDong.has(p));
+/** khoản chi của một người, chia theo loại (Sinh hoạt, Phát sinh) giống hai cột trên sổ tháng */
+function thanNguoi(p) {
+  const pend = pendingIds(), list = dsRs.filter(r => r.nguoi === p).sort(dsSort), lim = dsLimit[p] || 80, g = groupSum(list, 'loai');
+  const loai = ['Sinh hoạt', 'Phát sinh', 'Chung'].filter(k => g.has(k)).concat([...g.keys()].filter(k => !['Sinh hoạt', 'Phát sinh', 'Chung'].includes(k))), hien = new Set(list.slice(0, lim));
+  return loai.map(k => { const ds = list.filter(r => r.loai === k && hien.has(r));
+    return `${k === 'Chung' && loai.length === 1 ? '' : `<div class="loai"><span>${esc(k || 'Khác')}</span><small>${g.get(k)[1]} khoản</small><b>${fmt(g.get(k)[0])}</b></div>`}<ul class="rec-list">${ds.map(r => recHtml(r, pend, 'nguoi')).join('')}</ul>`; }).join('')
+    + (list.length > lim ? `<button type="button" class="more" data-more="${esc(p)}">Hiện thêm (còn ${list.length - lim} khoản)</button>` : '');
+}
+/** mở / đóng mục của một người (mo bỏ trống: đảo trạng thái) */
+function moNguoi(sec, mo) {
+  const p = sec.querySelector('.coll-h').dataset.nguoi, dang = sec.classList.contains('open'); if (mo === undefined) mo = !dang; if (mo === dang) return;
+  if (mo) sec.querySelector('.coll-i').innerHTML = thanNguoi(p);
+  setColl(sec, mo);
+  if (dsLoc === '||') { mo ? collOpen.add('ds-' + p) : collOpen.delete('ds-' + p); save('cthn.coll', [...collOpen]); } else mo ? dsDong.delete(p) : dsDong.add(p);
+}
+function nhanMoHet() { const b = $('#dsList [data-mohet]'); if (b) b.textContent = $('#dsList .nguoi:not(.open)') ? 'Mở hết' : 'Thu gọn hết'; }
 /** "Hôm nay, thứ bảy 26/12" */
 function dayTitle(d) {
   const n = daysTo(d), gan = n === 0 ? 'Hôm nay' : n === -1 ? 'Hôm qua' : '', w = WDF[wdOf(d)], nam = d.slice(0, 4) === todayStr().slice(0, 4) ? '' : '/' + d.slice(0, 4);
@@ -944,7 +961,7 @@ function coll(key, title, body, opts = {}) {
 }
 const setColl = (c, open) => { c.classList.toggle('open', open); c.querySelector('.coll-h').setAttribute('aria-expanded', open); };
 function onCollClick(e) {
-  const h = e.target.closest('.coll-h'); if (!h || h.dataset.acc) return;
+  const h = e.target.closest('.coll-h'); if (!h || h.dataset.acc || h.dataset.nguoi) return;
   const c = h.parentElement, k = c.dataset.coll, open = !c.classList.contains('open');
   setColl(c, open);
   if (k) { open ? collOpen.add(k) : collOpen.delete(k); save('cthn.coll', [...collOpen]); }
@@ -1803,6 +1820,14 @@ function init() {
   $('#ds-clear').onclick = () => { dsPerson = ''; renderList(); };
   $('#ds-view').onclick = e => { const b = e.target.closest('button'); if (b) { dsView = b.dataset.view; save('cthn.dsview', dsView); renderList(); } };
   $('#dsList').addEventListener('click', e => {
+    const h = e.target.closest('[data-nguoi]'), het = e.target.closest('[data-mohet]');
+    if (h) {
+      const sec = h.parentElement, y = sec.getBoundingClientRect().top, hd = $('#topbar').getBoundingClientRect().bottom;
+      moNguoi(sec); nhanMoHet();
+      if (y < hd && !sec.classList.contains('open')) window.scrollTo({ top: scrollY + y - hd - 10 });   // đang ở giữa danh sách dài: đóng lại thì đưa về đúng mục đó
+      return;
+    }
+    if (het) { const mo = !!$('#dsList .nguoi:not(.open)'); document.querySelectorAll('#dsList .nguoi').forEach(x => moNguoi(x, mo)); nhanMoHet(); return; }
     const b = e.target.closest('.more'); if (!b) return;
     if (b.hasAttribute('data-noloc')) { dsPerson = ''; $('#ds-hangmuc').value = ''; $('#ds-tim').value = ''; } else { const k = b.dataset.more; dsLimit[k] = (dsLimit[k] || (k === 'ngay' ? 300 : 80)) + 200; }
     renderList();
