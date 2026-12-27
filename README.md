@@ -1,3 +1,7 @@
+> **Bản 4.0 – giao diện mới, thiết kế cho iPhone X.** Không cần cập nhật Apps Script, không phải nạp lại dữ liệu: đóng hẳn app rồi mở lại,
+> cuối tab Cài đặt hiện **4.0** là xong. Biểu tượng mới và màn hình mở app chỉ đổi khi xóa app khỏi màn hình chính rồi thêm lại; việc này
+> xóa dữ liệu lưu trong máy, nên chỉ làm khi không còn khoản "chờ gửi" và có sẵn URL /exec cùng SECRET (không làm cũng không sao).
+
 > **Bản 3.19 – nhập một khoản cho nhiều người.** Không cần cập nhật Apps Script, chỉ cần tải lại trang.
 
 > **Bản 3.17 – lịch trả nợ ra sheet "Lịch vay (app)":** thêm file `apps-script/LichVay.gs` vào Apps Script (+ → Tập lệnh → tên `LichVay`),
@@ -41,8 +45,13 @@ E:\ChiTieuHangNgay\
     LoanEngine.gs    -> dán vào Apps Script (bộ tính lãi vay)
     SoThang.gs       -> dán vào Apps Script (ghi khoản chi vào sheet tháng)
     LichVay.gs       -> dán vào Apps Script (vẽ lịch trả nợ ra sheet "Lịch vay (app)")
-  icons\             -> biểu tượng trang
-  app.js, classifier.js, loan-engine.js, index.html, styles.css, sw.js, manifest.json, README.md
+  icons\             -> biểu tượng, ảnh màn hình mở app cho iPhone X
+  fonts\             -> giấy phép phông chữ số (phông đã nhúng sẵn trong styles.css)
+  index.html, styles.css    khung trang và giao diện
+  ui.js                     thành phần giao diện: khung trượt, thông báo, hoa văn tờ tiền, đọc số thành chữ
+  app.js                    nghiệp vụ: nhập, danh sách, tổng hợp, khoản vay, đồng bộ
+  classifier.js, loan-engine.js   phân loại khoản chi, tính lãi vay
+  sw.js, manifest.json, README.md
 ```
 
 Có thêm một file **seed-2024-2026.json** (dữ liệu tháng 6/2024 → 11/2026 và cấu hình 2 khoản vay).
@@ -138,8 +147,8 @@ Trên điện thoại, mở lại trang 1–2 lần để nhận bản mới.
 ## PHẦN 4. Lần đầu mở trang trên máy tính
 
 1. Mở **https://lexkhero.github.io/ChiTieuHangNgay/** bằng Chrome. Trang sẽ tự vào tab **Cài đặt**.
-2. Dán **URL /exec** (bước 1.6) và **SECRET** (bước 1.4), rồi bấm **Lưu & kiểm tra**. Phải hiện "Kết nối thành công."
-3. Ở mục **Nạp dữ liệu ban đầu**, bấm **Chọn tệp** và chọn `E:\seed-2024-2026.json`.
+2. Dán **URL /exec** (bước 1.6) và **SECRET** (bước 1.4), rồi bấm **Lưu và kiểm tra**. Phải hiện "Kết nối thành công."
+3. Ở mục **Nạp dữ liệu ban đầu**, bấm **Chọn file** và chọn `E:\seed-2024-2026.json`.
    Chờ thanh tiến trình chạy hết (khoảng 1–2 phút). Đừng đóng trang.
    Khi xong sẽ hiện "Đã nạp 3.037 khoản và 1.000 tên phân loại".
 4. Kiểm tra lại:
@@ -155,41 +164,52 @@ Chỉ cần nạp file seed **một lần**. Nạp lại cũng không bị trùn
 
 1. Mở **Safari** (không dùng Chrome) và vào https://lexkhero.github.io/ChiTieuHangNgay/
 2. Bấm nút **Chia sẻ** (ô vuông có mũi tên lên), chọn **Thêm vào MH chính**, rồi bấm **Thêm**.
-3. Mở biểu tượng **Chi tiêu** vừa thêm. Vào tab **Cài đặt**, nhập URL và SECRET, bấm **Lưu & kiểm tra**.
+3. Mở biểu tượng **Chi tiêu** vừa thêm. Vào tab **Cài đặt**, nhập URL và SECRET, bấm **Lưu và kiểm tra**.
 
 ---
 
 ## Cách dùng
 
+Thanh dưới: Danh sách, Tổng hợp, nút **+** (Nhập), Khoản vay, Cài đặt. Kéo trang xuống từ trên cùng để đồng bộ. Khung trượt đóng bằng cách vuốt xuống hoặc bấm ×.
+
 ### Nhập
-- Chọn ngày, người, loại (Sinh hoạt / Phát sinh / Chung), gõ tên khoản chi và số tiền. Gõ `30` sẽ hiểu là 30.000 đ.
-- Khoản chung của nhiều người (ví dụ cả hai vợ chồng cùng ăn): bấm **nhiều người**. Mặc định tiền được **chia đều**; bỏ tích "Chia đều" nếu mỗi người phải trả đủ số tiền. Mỗi người được ghi thành một khoản riêng và vào đúng cột của người đó trên sổ tháng. Chọn "Chung" thì không chọn được người khác.
-- Hạng mục được gợi ý tự động. Nếu bạn chọn hạng mục khác, trang **ghi nhớ** cho tên đó.
-- Phía trên form có **cảnh báo**: khoản vay sắp đến hạn và hạng mục sắp vượt hoặc đã vượt ngân sách.
-- Bấm vào một khoản trong danh sách để sửa hoặc xóa.
-- Mất mạng vẫn nhập được. Khoản chi hiện chữ "chờ gửi" và tự gửi lên Sheet khi có mạng.
+- Bấm số tiền có sẵn hoặc gõ: `30` hiểu là 30.000 đ. Dòng chữ bên dưới đọc lại số tiền để biết ngay nếu gõ thừa số 0. Màu hoa văn đổi theo mệnh giá tờ tiền.
+- Mũi tên hai bên lùi, tới một ngày; gõ thẳng ngày dạng dd/mm/yyyy hoặc bấm biểu tượng lịch.
+- Chọn người, loại (Sinh hoạt / Phát sinh / Chung). Khoản chung của nhiều người: bấm **nhiều người**. Mặc định tiền được **chia đều**; tắt "Chia đều" nếu mỗi người phải trả đủ số tiền. Mỗi người được ghi thành một khoản riêng và vào đúng cột của người đó trên sổ tháng. Chọn "Chung" thì không chọn được người khác.
+- Gõ vài chữ đầu của tên khoản chi (không cần dấu) để hiện gợi ý; bấm gợi ý sẽ điền luôn hạng mục và số tiền hay chi.
+- Hạng mục được chọn tự động. Nếu bạn chọn hạng mục khác, trang **ghi nhớ** cho tên đó; bấm × để quay về tự động.
+- Lưu xong có nút **Hoàn tác** trong 5 giây. Bấm vào một khoản trong danh sách để sửa hoặc xóa ngay tại chỗ.
+- Phía trên có **cảnh báo** khoản vay sắp đến hạn, hạng mục sắp vượt hoặc đã vượt ngân sách; bấm để xem đủ hoặc ẩn đến ngày mai.
+- Mất mạng vẫn nhập được. Khoản chi hiện chữ "chờ gửi" và tự gửi lên Sheet khi có mạng. Bấm nhãn trạng thái ở góc trên để gửi ngay; lý do chưa gửi được xem ở đầu tab Cài đặt.
+
+### Danh sách
+- Bấm tên tháng để mở lịch chọn tháng, có sẵn tổng chi từng tháng. Bấm vào người để lọc, tìm theo tên không cần dấu, xem theo người hoặc theo ngày.
 
 ### Tổng hợp
-- Chọn năm hoặc tháng, cả nhà hoặc từng người.
-- Xem theo hạng mục (có so với ngân sách khi xem một tháng), theo người, theo tháng hoặc ngày, và các khoản lớn nhất.
-- Có **Trả nợ gốc, Trả nợ lãi, Chi tiêu + trả nợ** tính theo lịch các khoản vay.
-- **So sánh các năm**: bảng tháng × năm, có % tăng/giảm so với cùng kỳ năm trước. Lọc được theo hạng mục và theo người.
+- Mở ra ở tháng hiện tại, có so với tháng trước; bấm "Cả năm" để xem cả năm. Chọn cả nhà hoặc từng người.
+- Chạm hoặc vuốt ngang trên biểu đồ cột để xem từng ngày, từng tháng; chạm lại để bỏ chọn.
+- Xem theo hạng mục (có so với ngân sách khi xem một tháng), theo người, và các khoản lớn nhất. Bấm vào một dòng để mở danh sách khoản chi tương ứng.
+- **Tiền ra**: chi tiêu cộng tiền trả nợ gốc và lãi theo lịch các khoản vay.
+- **So sánh các năm**: biểu đồ và bảng tháng × năm, có % tăng/giảm so với cùng kỳ năm trước. Lọc được theo hạng mục và theo người.
+- **Nợ vay**: kỳ trả sắp tới, tổng quan từng khoản, mốc đổi lãi và đáo hạn, số phải trả từng năm và từng kỳ.
 
 ### Khoản vay
-- Mỗi khoản vay hiện: kỳ tới (ngày, gốc, lãi, tổng), dư nợ, lãi suất hiện tại, **lãi tạm tính đến hôm nay** (để đối chiếu với app ngân hàng), đáo hạn, số đã trả, lãi còn phải trả.
-- Có dòng **Cách tính lãi kỳ tới**, ghi rõ từng đoạn ngày × dư nợ × lãi suất.
-- **Xem lịch trả nợ**: toàn bộ các kỳ từ đầu đến đáo hạn.
-- **Sửa** khoản vay:
-  - **Lãi suất**: mỗi lần ngân hàng đổi lãi, thêm một dòng "Từ ngày – %/năm".
+- Trên cùng là số phải trả nợ trong tháng hiện tại. Từng khoản vay thu gọn sẵn, bấm để mở.
+- Mỗi khoản vay hiện: gốc và lãi kỳ tới kèm cách tính (số ngày × dư nợ × lãi suất), dư nợ, lãi suất hiện tại, **lãi tạm tính đến hôm nay** (để đối chiếu với app ngân hàng), đáo hạn, số đã trả, lãi còn phải trả.
+- **Lãi suất và tiền lãi**: mỗi lần ngân hàng đổi lãi, bấm "Thêm mốc đổi lãi suất".
+- **Lịch trả nợ**: toàn bộ các kỳ từ đầu đến đáo hạn; bấm vào mức lãi ở một kỳ để đổi lãi từ kỳ đó.
+- **Đảo nợ**: ghi đáo hạn khoản cũ và tạo khoản vay mới nối tiếp.
+- **Sửa khoản vay**:
   - **Trả trước gốc**: ngày và số tiền.
   - **Tạm dừng trả gốc**: các tháng chỉ trả lãi (ví dụ sau khi trả trước gốc).
-  - **Đổi ngày trả**: tháng nào ngân hàng thu vào ngày khác (lễ, Tết).
+  - **Đổi ngày trả một tháng**: tháng nào ngân hàng thu vào ngày khác (lễ, Tết).
   - **Nhắc trước (ngày)**: bao nhiêu ngày trước hạn thì bắt đầu cảnh báo.
 - Cách tính: lãi = dư nợ × lãi suất năm / 365 × số ngày. Kỳ nào có đổi lãi giữa chừng thì tách thành nhiều đoạn.
   Ngày trả rơi vào thứ 7 hoặc chủ nhật thì dời sang thứ 2.
 
 ### Cài đặt
-- Kết nối Google Sheet, nạp dữ liệu ban đầu, **ngân sách tháng theo hạng mục**, gửi thử Telegram, xuất CSV.
+- Trạng thái đồng bộ, giao diện sáng / tối / theo máy, kết nối Google Sheet, tự ghi vào sổ tháng, gửi thử Telegram, thành viên và hạng mục,
+  **ngân sách tháng theo hạng mục**, nạp dữ liệu ban đầu, xuất CSV.
 
 ---
 
@@ -198,7 +218,7 @@ Chỉ cần nạp file seed **một lần**. Nạp lại cũng không bị trùn
 | Hiện tượng | Cách xử lý |
 |---|---|
 | "Sai mã bí mật" | Mã nhập trên trang khác mã ở bước 1.4. Kiểm tra chữ hoa/thường và dấu cách thừa. |
-| "Failed to fetch" / không kết nối được | Kiểm tra URL có kết thúc bằng `/exec` không, và bước 1.6 đã chọn **Bất kỳ ai** chưa. |
+| "Không kết nối được tới Apps Script" | Kiểm tra URL có kết thúc bằng `/exec` không, và bước 1.6 đã chọn **Bất kỳ ai** chưa. |
 | "LoanEngine is not defined" trong Apps Script | Chưa làm bước 1.3 (thêm file LoanEngine.gs). |
 | Trang GitHub báo 404 | Chờ thêm vài phút. Kiểm tra `index.html` có nằm ngay ở thư mục gốc của repo không. |
 | Sửa Code.gs mà không có tác dụng | Phải triển khai **Phiên bản mới** (xem ghi chú ở bước 1.6). |
