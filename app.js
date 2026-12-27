@@ -2,7 +2,7 @@
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script.
  * Thành phần giao diện dùng chung (tờ tiền, khung trượt, thông báo, hỏi lại…) nằm ở ui.js. */
 
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.4';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
@@ -489,19 +489,20 @@ function periodBar(host, label, prev, next) {
 /** đổi kỳ đang xem: which 'ds' | 'th'; v: 'YYYY-MM', 'YYYY' (cả năm) hoặc '' (tất cả tháng) */
 function setPeriod(which, v) {
   if (which === 'ds') { dsMonth = v; renderList(); return; }
+  if (which === 'vay') return doiThangVay(v);
   if (v.length === 4) { thY = v; thM = ''; } else { thY = v.slice(0, 4); thM = v; }
   save('cthn.thmode', thM ? 'thang' : 'nam'); thAll = {}; renderSummary();
 }
 function openPeriod(which) {
-  const p = which === 'ds' ? dsPerson : $('#th-nguoi').value, cur = which === 'ds' ? dsMonth : thM, now = todayStr().slice(0, 7);
-  const sums = groupSum(records().filter(r => !p || r.nguoi === p), 'thang'), ms = monthsAvailable(), ys = [...new Set(ms.map(m => m.slice(0, 4)))].sort();
-  let y = which === 'ds' ? (dsMonth || now).slice(0, 4) : thY;
-  const box = openModal('Chọn tháng' + (p ? ' (' + p + ')' : ''), '');
+  const vay = which === 'vay', now = todayStr().slice(0, 7), p = vay ? '' : which === 'ds' ? dsPerson : $('#th-nguoi').value, cur = vay ? vayThang || now : which === 'ds' ? dsMonth : thM;
+  const sums = vay ? new Map([...traThang()].map(([m, v]) => [m, [v]])) : groupSum(records().filter(r => !p || r.nguoi === p), 'thang'), ms = vay ? vayMs() : monthsAvailable(), ys = [...new Set(ms.map(m => m.slice(0, 4)))].sort();
+  let y = vay ? cur.slice(0, 4) : which === 'ds' ? (dsMonth || now).slice(0, 4) : thY;
+  const box = openModal(vay ? 'Chọn tháng trả nợ' : 'Chọn tháng' + (p ? ' (' + p + ')' : ''), '');
   const draw = () => {
     const i = ys.indexOf(y), tot = [...sums].reduce((a, [m, g]) => a + (m.startsWith(y) ? g[0] : 0), 0), caNam = which === 'ds' ? cur === y : !cur && y === thY;
     box.innerHTML = `<div class="pm-y"><button type="button" class="step" data-y="${ys[i - 1] || ''}"${i > 0 ? '' : ' disabled'} aria-label="Năm trước">${icon('i-left')}</button><b>Năm ${y}</b><button type="button" class="step" data-y="${ys[i + 1] || ''}"${i < ys.length - 1 ? '' : ' disabled'} aria-label="Năm sau">${icon('i-right')}</button></div>
       <div class="pm-g">${Array.from({ length: 12 }, (_, k) => { const m = y + '-' + String(k + 1).padStart(2, '0'), g = sums.get(m), ok = ms.includes(m); return `<button type="button" data-m="${m}" class="${m === cur ? 'on' : ''}${m === now ? ' now' : ''}"${ok ? '' : ' disabled'}><b>Tháng ${k + 1}</b><small>${g ? compact(g[0]) : ok ? 'chưa có' : ''}</small></button>`; }).join('')}</div>
-      <button type="button" class="btn pm-all${caNam ? ' on' : ''}" data-m="${y}">Cả năm ${y}: ${compact(tot)}</button>${which === 'ds' ? `<button type="button" class="btn pm-all${cur ? '' : ' on'}" data-m="">Tất cả các tháng</button>` : ''}`;
+      ${vay ? `<p class="muted pm-t">Trả nợ cả năm ${y}: <b>${compact(tot)}</b></p>` : `<button type="button" class="btn pm-all${caNam ? ' on' : ''}" data-m="${y}">Cả năm ${y}: ${compact(tot)}</button>`}${which === 'ds' ? `<button type="button" class="btn pm-all${cur ? '' : ' on'}" data-m="">Tất cả các tháng</button>` : ''}`;
   };
   draw();
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.y) { y = b.dataset.y; draw(); } else if (b.dataset.m !== undefined) { closeModal(); setPeriod(which, b.dataset.m); } };
@@ -1187,13 +1188,32 @@ function doneCardHtml(c) {
 }
 /** một dòng kỳ trả: màu khoản vay, tên, ngày, số tiền, gốc / lãi */
 const dueHtml = (color, ten, duoi, tien, phai) => `<div class="due" style="--gc:${color}"><i></i><b>${esc(ten)}</b><span class="v">${fmt(tien)} đ</span><small>${duoi}</small><small class="r">${phai}</small></div>`;
-/** tổng quan trên cùng: tiền phải trả nợ trong tháng hiện tại (gốc thật bỏ ra + lãi), tách từng khoản vay */
+/* Tổng quan trên cùng: tiền phải trả nợ của một tháng (gốc thật bỏ ra + lãi), tách từng khoản vay. Mở tab là tháng hiện tại; vuốt ngang, bấm mũi tên hoặc chọn tháng để xem tháng khác */
+let vayThang = '', vayGs = [];             // vayThang: 'YYYY-MM', '' là tháng hiện tại
+let vuotKe = load('cthn.vuotke', 0);       // chiều vuốt sang tháng kế (1 phải, -1 trái): lấy theo lần vuốt đầu tiên, vuốt ngược lại là tháng trước
+const traThang = () => { const m = new Map(); vayGs.forEach(g => g.rows.forEach(r => m.set(r.thang, (m.get(r.thang) || 0) + r.cash + r.lai))); return m; };
+/** các tháng xem được: liền nhau từ kỳ trả đầu tiên đến kỳ cuối của mọi khoản vay */
+function vayMs() {
+  const nay = todayStr().slice(0, 7), co = [...traThang().keys(), nay].sort(), ms = [];
+  for (let m = co[0]; m <= co[co.length - 1]; m = addMonth(m, 1)) ms.push(m);
+  return ms;
+}
+/** tháng cách tháng đang xem n tháng, '' nếu ngoài lịch */
+const vayKe = n => { const ms = vayMs(); return ms[ms.indexOf(vayThang || todayStr().slice(0, 7)) + n] || ''; };
+const buocVuot = s => (s === (vuotKe || s) ? 1 : -1);
+function doiThangVay(m) {
+  const nay = todayStr().slice(0, 7), cu = vayThang || nay; if (!m || m === cu) return;
+  slideX($('#loanHero'), (m > cu ? 1 : -1) * (vuotKe || -1), () => { vayThang = m === nay ? '' : m; renderMonthDue(todayStr(), vayGs); });
+}
 function renderMonthDue(today, gs) {
-  const mm = today.slice(0, 7), t = r => r.cash + r.lai;
+  vayGs = gs; const nay = today.slice(0, 7), ms = vayMs(); if (!ms.includes(vayThang)) vayThang = '';
+  const mm = vayThang || nay, i = ms.indexOf(mm), t = r => r.cash + r.lai, bar = $('#vay-period');
   const items = gs.flatMap(g => g.rows.filter(r => r.thang === mm).map(r => ({ g, r }))).sort((a, b) => a.r.ngay.localeCompare(b.r.ngay));
   const tot = items.reduce((a, x) => a + t(x.r), 0), paid = items.filter(x => x.r.da_qua).reduce((a, x) => a + t(x.r), 0), con = tot - paid;
-  $('#loanHero').innerHTML = `<div class="hero mdue"><span class="hero-l">Phải trả nợ tháng ${+mm.slice(5)}/${mm.slice(0, 4)}</span><b class="num mdue-v">${fmt(tot)} đ</b>
-    <span class="hero-s">${!items.length ? 'Tháng này không có kỳ trả nợ nào.' : con <= 0 ? `<span class="badge">Đã trả đủ tháng này</span>` : `<span>Đã trả <b>${fmt(paid)} đ</b></span><span>Còn phải trả <b>${fmt(con)} đ</b></span>`}</span></div>
+  bar.hidden = !gs.length; if (gs.length) periodBar(bar, monthLabel(mm), ms[i - 1], ms[i + 1]);
+  const tt = !items.length ? '<span>Không có kỳ trả nợ nào.</span>' : mm > nay ? '<span>Dự kiến theo lịch</span>' : con <= 0 ? `<span class="badge">${mm === nay ? 'Đã trả đủ tháng này' : 'Đã trả đủ'}</span>` : `<span>Đã trả <b>${fmt(paid)} đ</b></span><span>Còn phải trả <b>${fmt(con)} đ</b></span>`;
+  $('#loanHero').innerHTML = `<div class="hero mdue"><span class="hero-l">${mm < nay ? 'Đã trả nợ' : 'Phải trả nợ'}</span><b class="num mdue-v">${fmt(tot)} đ</b>
+    <span class="hero-s">${tt}${mm === nay ? '' : `<button type="button" class="link" data-venay>Về tháng này</button>`}</span></div>
     ${items.length ? `<div class="dues">${items.map(({ g, r }) => dueHtml(g.color, g.short, `gốc ${fmt(r.cash)}, lãi ${fmt(r.lai)}`, t(r), r.da_qua ? `<span class="done">Đã trả ${dmy(r.ngay)}</span>` : `${dmy(r.ngay)}, ${fmtLeft(r.ngay)}`)).join('')}</div>` : ''}`;
   noteLoan.set(tot);
 }
@@ -1660,7 +1680,7 @@ function showTab(id) {
   nav.querySelectorAll('button').forEach((b, i) => { const on = b.dataset.tab === id; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); if (on) nav.style.setProperty('--i', i); });
   nav.classList.toggle('on-add', id === 'tab-nhap');
   if (h.textContent !== TITLES[id]) { h.textContent = TITLES[id] || ''; h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap'); }
-  animSig.clear(); if (was !== id) { thAll = {}; hienMa(false); }
+  animSig.clear(); if (was !== id) { thAll = {}; hienMa(false); vayThang = ''; }
   renderAll(); window.scrollTo({ top: 0 });
   if (id === 'tab-nhap') noteHero.refresh(true); if (id === 'tab-vay') noteLoan.refresh();
 }
@@ -1813,7 +1833,7 @@ function init() {
 
   // Danh sách
   const ky = (host, which) => { $(host).onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('per-l')) openPeriod(which); else if (b.dataset.go) setPeriod(which, b.dataset.go); }; };
-  ky('#ds-period', 'ds'); ky('#th-period', 'th');
+  ky('#ds-period', 'ds'); ky('#th-period', 'th'); ky('#vay-period', 'vay');
   $('#ds-hangmuc').addEventListener('change', renderList);
   $('#ds-tim').addEventListener('input', renderList);
   $('#ds-people').onclick = e => { const b = e.target.closest('button'); if (b) { dsPerson = dsPerson === b.dataset.v ? '' : b.dataset.v; renderList(); } };
@@ -1843,6 +1863,10 @@ function init() {
     const y = e.target.closest('[data-dy]') || e.target.closest('#debt-years tr[data-y]') || e.target.closest('.yi[data-y]');
     if (y) { debtYear = y.dataset.dy || y.dataset.y; const top = !y.dataset.dy; renderDebtView(); if (top) { const h = $('#ky-nam'); window.scrollTo({ top: h.getBoundingClientRect().top + scrollY - $('#topbar').offsetHeight - 4, behavior: 'smooth' }); } }
   });
+
+  // Khoản vay: vuốt ngang phần tổng quan để xem tháng kế, tháng trước
+  swipeX($('#loanFace'), $('#loanHero'), s => !!vayKe(buocVuot(s)), s => { const m = vayKe(buocVuot(s)); if (!vuotKe) { vuotKe = s; save('cthn.vuotke', s); } doiThangVay(m); });
+  $('#loanHero').addEventListener('click', e => { if (e.target.closest('[data-venay]')) doiThangVay(todayStr().slice(0, 7)); });
 
   // khung trượt, thu gọn, kiểm tra ô nhập
   document.addEventListener('click', onRateClick);

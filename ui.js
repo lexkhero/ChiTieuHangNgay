@@ -3,6 +3,7 @@
  *   docSo      đọc số tiền thành chữ, để nhìn là biết có gõ thừa / thiếu số 0
  *   Note       dải hoa văn "tờ tiền": màu mực đổi theo mệnh giá, mỗi số tiền một hoa văn
  *   sheetIn / sheetOut / dragClose   khung trượt từ dưới lên, kéo xuống để đóng
+ *   swipeX / slideX   vuốt ngang để sang trang khác, nội dung cũ trượt ra, nội dung mới trượt vào
  *   ask        hộp hỏi lại (thay confirm của Safari)
  *   toast      thông báo; trên iPhone X trượt ra từ tai thỏ, có thể kèm nút Hoàn tác
  *   seg        nút chọn 1 trong vài mục, có ô trượt
@@ -192,6 +193,37 @@ function toast(msg, type, act, nen) {
   const hide = () => { clearTimeout(toastTimer); if (el.hidden) return; if (reduceMotion()) return xong(); el.classList.add('out'); toastTimer = setTimeout(xong, 220); };
   el.onclick = e => { if (e.target.closest('button')) { hide(); act.run(); } else hide(); };
   toastTimer = setTimeout(hide, act ? 5500 : type === 'err' ? 6500 : 3600);
+}
+
+/* ---------- vuốt ngang ---------- */
+/** Vuốt ngang trên vùng el: box chạy theo ngón tay, thả ra đủ xa hoặc đủ nhanh thì gọi go(s), không thì bật về chỗ cũ. Vuốt dọc vẫn cuộn trang (cần touch-action: pan-y).
+ *  s: 1 khi ngón tay đi sang phải, -1 khi sang trái; can(s): phía đó còn trang để sang không */
+function swipeX(el, box, can, go) {
+  let x0 = 0, y0 = 0, dx = 0, on = false, vet = [];   // on: null là chưa rõ ngang hay dọc; vet: vài điểm chạm cuối để đo tốc độ lúc thả tay
+  const ve = () => { const from = { transform: box.style.transform, opacity: box.style.opacity }; box.style.transform = box.style.opacity = ''; if (box.animate && !reduceMotion()) box.animate([from, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2, .9, .25, 1)' }); };
+  el.addEventListener('touchstart', e => { if (on === true) ve(); on = e.touches.length > 1 ? false : null; dx = 0; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; vet = [[e.timeStamp, x0]]; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (on === false) return; const t = e.touches[0], dy = t.clientY - y0; dx = t.clientX - x0; vet.push([e.timeStamp, t.clientX]); if (vet.length > 8) vet.shift();
+    if (on === null) { if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return; on = Math.abs(dx) > Math.abs(dy) * 1.2; if (!on) return; }
+    const x = can(dx > 0 ? 1 : -1) ? dx : dx * .2;   // hết trang thì chỉ nhích nhẹ
+    box.style.transform = `translateX(${x.toFixed(1)}px)`; box.style.opacity = Math.max(.3, 1 - Math.abs(x) / 380).toFixed(2);
+  }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (on !== true) return; on = false; const s = dx > 0 ? 1 : -1, gan = vet.filter(v => e.timeStamp - v[0] < 120), a = gan[0], b = gan[gan.length - 1];
+    const toc = gan.length > 1 ? (b[1] - a[1]) * s / Math.max(8, b[0] - a[0]) : 0;   // px mỗi mili giây, dương là vẫn đang đi tiếp
+    if (can(s) && toc > -.2 && (Math.abs(dx) > 64 || (Math.abs(dx) > 24 && toc > .35))) go(s); else ve();
+  });
+  el.addEventListener('touchcancel', () => { if (on === true) { on = false; ve(); } });
+}
+/** đổi nội dung của box (hàm change) kèm hiệu ứng trượt theo chiều s; đổi ngay nên bấm hay vuốt liên tiếp không bị sót */
+function slideX(box, s, change) {
+  const x = box.style.transform || 'none', o = box.style.opacity || 1; box.style.transform = box.style.opacity = '';
+  if (reduceMotion() || !box.animate) return change();
+  const cu = box.cloneNode(true); cu.removeAttribute('id'); cu.setAttribute('aria-hidden', 'true');
+  cu.style.cssText = `position:absolute;margin:0;left:${box.offsetLeft}px;top:${box.offsetTop}px;width:${box.offsetWidth}px;pointer-events:none`;
+  box.parentNode.querySelectorAll('.ra-di').forEach(c => c.remove()); cu.classList.add('ra-di'); box.after(cu); change();
+  cu.animate([{ transform: x, opacity: o }, { transform: `translateX(${s * 60}%)`, opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => cu.remove(), 230);
+  box.animate([{ transform: `translateX(${-s * 42}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' });
 }
 
 /** chép chữ vào bộ nhớ tạm; trả về true nếu chép được */

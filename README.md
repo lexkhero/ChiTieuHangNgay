@@ -1,3 +1,6 @@
+> **Bản 4.4 – vuốt ngang ở đầu tab Khoản vay để xem tháng kế.** Lần đầu vuốt chiều nào thì chiều đó là tháng kế, vuốt ngược lại là tháng trước.
+> Có thêm mũi tên hai bên và lưới chọn tháng kèm số phải trả từng tháng. Mỗi lần vào tab vẫn mở ở tháng hiện tại.
+
 > **Bản 4.3 – Danh sách theo người thu gọn được.** Mỗi người là một mục, bấm vào để mở; khoản chi nằm thụt vào trong, chia Sinh hoạt / Phát sinh
 > như hai cột trên sổ tháng. App nhớ mục nào đang mở; đang tìm hoặc lọc thì tự mở sẵn kết quả.
 
@@ -206,7 +209,7 @@ Thanh dưới: Danh sách, Tổng hợp, nút **+** (Nhập), Khoản vay, Cài 
 - **Nợ vay**: kỳ trả sắp tới, tổng quan từng khoản, mốc đổi lãi và đáo hạn, số phải trả từng năm và từng kỳ.
 
 ### Khoản vay
-- Trên cùng là số phải trả nợ trong tháng hiện tại. Từng khoản vay thu gọn sẵn, bấm để mở.
+- Trên cùng là số phải trả nợ trong tháng hiện tại; vuốt ngang hoặc bấm mũi tên để xem tháng kế, tháng trước, bấm tên tháng để chọn nhanh. Từng khoản vay thu gọn sẵn, bấm để mở.
 - Mỗi khoản vay hiện: gốc và lãi kỳ tới kèm cách tính (số ngày × dư nợ × lãi suất), dư nợ, lãi suất hiện tại, **lãi tạm tính đến hôm nay** (để đối chiếu với app ngân hàng), đáo hạn, số đã trả, lãi còn phải trả.
 - **Lãi suất và tiền lãi**: mỗi lần ngân hàng đổi lãi, bấm "Thêm mốc đổi lãi suất".
 - **Lịch trả nợ**: toàn bộ các kỳ từ đầu đến đáo hạn; bấm vào mức lãi ở một kỳ để đổi lãi từ kỳ đó.

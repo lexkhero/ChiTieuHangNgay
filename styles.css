@@ -448,7 +448,7 @@ label.chk input { width: 21px; height: 21px; min-height: 0; flex: none; accent-c
 .debt-months td { vertical-align: top; } .debt-months td small { white-space: normal; } .ydesk { display: none; }
 
 /* ---------- 9. Khoản vay ---------- */
-#loanFace .ribbon { top: calc(var(--hd) - 20px); } #loanHero .hero { margin-top: 12px; } #loanHero .hero .num { font-size: 66px; } #loanHero .hero .num.m { font-size: 60px; } #loanHero .hero-l, #loanHero .hero-s { text-shadow: 0 0 3px var(--face), 0 0 6px var(--face), 0 0 9px var(--face); }
+#loanFace { overflow: hidden; touch-action: pan-y; } #loanFace .ribbon { top: calc(var(--hd) + 24px); } .loan-hero { display: flow-root; } .loan-hero .hero { margin-top: 12px; } .loan-hero .hero-s { min-height: 26px; align-items: center; } .loan-hero .hero .num { font-size: 66px; } .loan-hero .hero .num.m { font-size: 60px; } .loan-hero .hero-l, .loan-hero .hero-s { text-shadow: 0 0 3px var(--face), 0 0 6px var(--face), 0 0 9px var(--face); }
 .loan.coll > .coll-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 13px; padding: 16px; } .loan .coll-t { gap: 2px; } .loan .coll-t > b { font-size: 16.5px; }
 .loan .coll-h .badge { grid-column: 2; justify-self: start; margin-top: 8px; } .loan .coll-h .ring, .loan .coll-h .tile { grid-row: 1 / 3; align-self: center; } .loan .coll-h .chev { grid-column: 3; grid-row: 1 / 3; }
 .loan.done { margin: 0 0 12px; padding: 14px; border-radius: var(--r2); background: var(--fill); } .loan.done .coll.sub { background: var(--card); } .loan-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .loan-h h3 { flex: 1 1 100%; }
@@ -478,7 +478,7 @@ fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; } legend { pad
 /* chọn tháng */
 .pm-y { display: flex; align-items: center; justify-content: space-between; height: 46px; margin-bottom: 10px; border-radius: var(--r2); background: var(--fill); } .pm-y b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .pm-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .pm-g button { position: relative; height: 62px; padding: 0; border: 0; border-radius: 16px; background: var(--fill); } .pm-g b { display: block; font-size: 15px; } .pm-g small { font-variant-numeric: tabular-nums; }
-.pm-g .on, .pm-all.on { background: var(--ink); color: var(--on-ink); } .pm-g .on small { color: inherit; opacity: .8; } .pm-g .now:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ac); } .pm-all { width: 100%; margin-top: 8px; }
+.pm-g .on, .pm-all.on { background: var(--ink); color: var(--on-ink); } .pm-g .on small { color: inherit; opacity: .8; } .pm-g .now:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ac); } .pm-all { width: 100%; margin-top: 8px; } .pm-t { margin: 14px 0 2px; text-align: center; font-size: 14.5px; } .pm-t b { color: var(--tx); }
 
 /* ---------- 11. Cài đặt ---------- */
 .sync-hero { display: grid; justify-items: center; gap: 4px; padding: 12px 0 4px; text-align: center; } .sync-hero .ic { width: 30px; height: 30px; margin-bottom: 4px; color: var(--ok); stroke-width: 1.6; } .sync-hero.wait .ic { color: var(--warn); } .sync-hero.err .ic { color: var(--bad); } .sync-hero.off .ic { color: var(--tx3); }
@@ -526,7 +526,7 @@ fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; } legend { pad
   .grid-nhap { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; align-items: start; } .today .sec-h { margin-top: 4px; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; } .span2 { grid-column: 1 / -1; } .people-grid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
   .dayh { top: 0; } .rec:hover { background: var(--fill); } .bar:hover .nm { color: var(--ac); } .sync:hover, .icon-btn:hover, .step:hover { color: var(--tx); } .icon-btn:hover { background: var(--fill); }
-  .vb-plot { height: 210px; } .hero .num { font-size: 72px; } .vb i { max-width: 24px; } .ln { height: 200px; } #loanHero .hero .num { font-size: 80px; } .dues { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } #loanFace .ribbon { top: -10px; }
+  .vb-plot { height: 210px; } .hero .num { font-size: 72px; } .vb i { max-width: 24px; } .ln { height: 200px; } .loan-hero .hero .num { font-size: 80px; } .dues { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } #loanFace .ribbon { top: 36px; }
   .ylist { display: none; } .ydesk { display: block; padding: 4px 16px; border-radius: var(--r3); background: var(--card); margin-bottom: 14px; } .debt-wrap { padding: 4px 16px; border-radius: var(--r3); background: var(--card); } .chips.yr { margin: 0 0 12px; padding: 0; flex-wrap: wrap; } .debt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 16px; }
   .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; } .kv > div { align-content: baseline; } .kv > div:nth-child(2) { border-top: 0; padding-top: 2px; }
   .btn.wide { width: auto; } .coll.sub .tablewrap { padding: 0 8px; border-radius: 12px; background: var(--card); }
