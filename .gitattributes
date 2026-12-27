@@ -1,0 +1,3 @@
+# file .bat/.cmd phải xuống dòng kiểu CRLF, LF làm cmd chạy lỗi
+*.bat text eol=crlf
+*.cmd text eol=crlf
