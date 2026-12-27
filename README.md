@@ -1,3 +1,5 @@
+> **Bản 4.5 – đổi được chiều vuốt.** Lần vuốt đầu tiên có thông báo chiều nào là tháng kế, vuốt nhầm thì bấm **Đổi chiều**.
+
 > **Bản 4.4 – vuốt ngang ở đầu tab Khoản vay để xem tháng kế.** Lần đầu vuốt chiều nào thì chiều đó là tháng kế, vuốt ngược lại là tháng trước.
 > Có thêm mũi tên hai bên và lưới chọn tháng kèm số phải trả từng tháng. Mỗi lần vào tab vẫn mở ở tháng hiện tại.
 

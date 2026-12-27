@@ -2,7 +2,7 @@
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script.
  * Thành phần giao diện dùng chung (tờ tiền, khung trượt, thông báo, hỏi lại…) nằm ở ui.js. */
 
-const APP_VERSION = '4.4';
+const APP_VERSION = '4.5';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
@@ -1201,6 +1201,11 @@ function vayMs() {
 /** tháng cách tháng đang xem n tháng, '' nếu ngoài lịch */
 const vayKe = n => { const ms = vayMs(); return ms[ms.indexOf(vayThang || todayStr().slice(0, 7)) + n] || ''; };
 const buocVuot = s => (s === (vuotKe || s) ? 1 : -1);
+/** nhớ chiều vuốt sang tháng kế và báo cho biết, kèm nút đổi lại phòng khi lần đầu vuốt nhầm */
+function nhoChieuVuot(s) {
+  vuotKe = s; save('cthn.vuotke', s);
+  toast(`Vuốt sang ${s > 0 ? 'phải' : 'trái'} là tháng kế`, 'ok', { label: 'Đổi chiều', run: () => nhoChieuVuot(-s) });
+}
 function doiThangVay(m) {
   const nay = todayStr().slice(0, 7), cu = vayThang || nay; if (!m || m === cu) return;
   slideX($('#loanHero'), (m > cu ? 1 : -1) * (vuotKe || -1), () => { vayThang = m === nay ? '' : m; renderMonthDue(todayStr(), vayGs); });
@@ -1865,7 +1870,7 @@ function init() {
   });
 
   // Khoản vay: vuốt ngang phần tổng quan để xem tháng kế, tháng trước
-  swipeX($('#loanFace'), $('#loanHero'), s => !!vayKe(buocVuot(s)), s => { const m = vayKe(buocVuot(s)); if (!vuotKe) { vuotKe = s; save('cthn.vuotke', s); } doiThangVay(m); });
+  swipeX($('#loanFace'), $('#loanHero'), s => !!vayKe(buocVuot(s)), s => { const m = vayKe(buocVuot(s)); doiThangVay(m); if (!vuotKe) nhoChieuVuot(s); });
   $('#loanHero').addEventListener('click', e => { if (e.target.closest('[data-venay]')) doiThangVay(todayStr().slice(0, 7)); });
 
   // khung trượt, thu gọn, kiểm tra ô nhập
