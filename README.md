@@ -1,6 +1,10 @@
+> **Bản 4.1 – biểu tượng mới** (chữ đ có phần bụng là biểu đồ chi tiêu). iPhone chỉ lấy biểu tượng lúc thêm app vào màn hình chính, nên muốn đổi thì:
+> 1. Mở Safari vào https://lexkhero.github.io/ChiTieuHangNgay/, bấm Chia sẻ → **Thêm vào MH chính**. Chưa xóa app cũ vội.
+> 2. Mở app vừa thêm, vào Cài đặt nhập địa chỉ /exec và SECRET, chờ hiện "Đã đồng bộ".
+> 3. Mở app cũ kiểm tra không còn khoản "chờ gửi", rồi mới xóa app cũ.
+
 > **Bản 4.0 – giao diện mới, thiết kế cho iPhone X.** Không cần cập nhật Apps Script, không phải nạp lại dữ liệu: đóng hẳn app rồi mở lại,
-> cuối tab Cài đặt hiện **4.0** là xong. Biểu tượng mới và màn hình mở app chỉ đổi khi xóa app khỏi màn hình chính rồi thêm lại; việc này
-> xóa dữ liệu lưu trong máy, nên chỉ làm khi không còn khoản "chờ gửi" và có sẵn URL /exec cùng SECRET (không làm cũng không sao).
+> cuối tab Cài đặt hiện đúng số phiên bản là xong.
 
 > **Bản 3.19 – nhập một khoản cho nhiều người.** Không cần cập nhật Apps Script, chỉ cần tải lại trang.
 
