@@ -1,6 +1,9 @@
+> **Bản 4.2 – xem và chép được mã SECRET** ở Cài đặt → Google Sheet: hình con mắt để hiện mã, hình hai tờ giấy để chép mã,
+> nút **Chép cả hai** chép luôn địa chỉ /exec và mã; sang app khác dán vào một trong hai ô là điền đủ.
+
 > **Bản 4.1 – biểu tượng mới** (chữ đ có phần bụng là biểu đồ chi tiêu). iPhone chỉ lấy biểu tượng lúc thêm app vào màn hình chính, nên muốn đổi thì:
 > 1. Mở Safari vào https://lexkhero.github.io/ChiTieuHangNgay/, bấm Chia sẻ → **Thêm vào MH chính**. Chưa xóa app cũ vội.
-> 2. Mở app vừa thêm, vào Cài đặt nhập địa chỉ /exec và SECRET, chờ hiện "Đã đồng bộ".
+> 2. Ở app cũ vào Cài đặt → Google Sheet bấm **Chép cả hai**. Mở app vừa thêm, dán vào một trong hai ô, bấm **Lưu và kiểm tra**, chờ hiện "Đã đồng bộ".
 > 3. Mở app cũ kiểm tra không còn khoản "chờ gửi", rồi mới xóa app cũ.
 
 > **Bản 4.0 – giao diện mới, thiết kế cho iPhone X.** Không cần cập nhật Apps Script, không phải nạp lại dữ liệu: đóng hẳn app rồi mở lại,
@@ -169,6 +172,7 @@ Chỉ cần nạp file seed **một lần**. Nạp lại cũng không bị trùn
 1. Mở **Safari** (không dùng Chrome) và vào https://lexkhero.github.io/ChiTieuHangNgay/
 2. Bấm nút **Chia sẻ** (ô vuông có mũi tên lên), chọn **Thêm vào MH chính**, rồi bấm **Thêm**.
 3. Mở biểu tượng **Chi tiêu** vừa thêm. Vào tab **Cài đặt**, nhập URL và SECRET, bấm **Lưu và kiểm tra**.
+   Đã dùng app ở máy khác thì bấm **Chép cả hai** ở máy đó rồi dán vào đây, khỏi gõ lại.
 
 ---
 

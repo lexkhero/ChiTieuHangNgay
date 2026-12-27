@@ -194,6 +194,14 @@ function toast(msg, type, act, nen) {
   toastTimer = setTimeout(hide, act ? 5500 : type === 'err' ? 6500 : 3600);
 }
 
+/** chép chữ vào bộ nhớ tạm; trả về true nếu chép được */
+async function chep(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* trình duyệt chặn: dùng cách cũ bên dưới */ }
+  const o = document.createElement('textarea'); o.value = text; o.readOnly = true; o.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(o); o.select(); o.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* báo thất bại */ } o.remove(); return ok;
+}
+
 /* ---------- nút chọn 1 trong vài mục ---------- */
 /** đánh dấu mục đang chọn và trượt ô nền tới đó. key: tên thuộc tính data-… của nút */
 function seg(el, key, val) {

@@ -2,7 +2,7 @@
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script.
  * Thành phần giao diện dùng chung (tờ tiền, khung trượt, thông báo, hỏi lại…) nằm ở ui.js. */
 
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
@@ -733,6 +733,19 @@ function renderSummary() {
 const cfgUrlErr = v => (!v ? 'Dán địa chỉ Web App vào đây' : /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]{20,}\/exec$/.test(v) || /^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(v) ? ''
   : /\/dev$/.test(v) ? 'Đây là link thử (/dev). Lấy link kết thúc bằng /exec ở Triển khai, Quản lý triển khai' : 'Sai địa chỉ: phải dạng https://script.google.com/macros/s/…/exec');
 const cfgKeyErr = v => (!v ? 'Nhập mã bí mật SECRET' : v !== v.trim() ? 'Có khoảng trắng ở đầu hoặc cuối, xóa đi' : '');
+/** nút và lời nhắc chuyển kết nối sang app khác */
+function renderCfgTip() {
+  const co = !!(state.cfg.url && state.cfg.key); $('#cfgCopy').hidden = !co;
+  $('#cfgTip').textContent = co ? 'Cài lại app hoặc dùng thêm máy: bấm Chép cả hai, sang app kia dán vào một trong hai ô.' : 'Đang dùng app ở nơi khác thì vào Cài đặt bên đó bấm Chép cả hai, rồi dán vào một trong hai ô này.';
+}
+/** hiện hoặc ẩn mã bí mật; tự ẩn khi rời tab Cài đặt hoặc cất app */
+function hienMa(on) {
+  const b = $('#keyEye'); $('#cfg-key').type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ẩn mã' : 'Hiện mã');
+  b.querySelector('use').setAttribute('href', on ? '#i-eyeoff' : '#i-eye');
+}
+async function chepCfg(text, msg) { const ok = await chep(text); toast(ok ? msg : 'Máy không cho chép. Bấm hình con mắt, giữ vào mã rồi chọn Sao chép', ok ? 'ok' : 'err'); }
+/** chữ chép từ nút "Chép cả hai" gồm địa chỉ và mã: tách ra để điền vào hai ô; không phải dạng đó thì trả về null */
+function tachCfg(t) { const m = /(https:\/\/script\.google\.com\/\S+\/exec)\s+(\S[^\r\n]*)/.exec(t || ''); return m && { url: m[1], key: m[2].trim() }; }
 async function saveConfig() {
   const ui = $('#cfg-url'), ki = $('#cfg-key'), url = ui.value.trim(), key = ki.value, info = $('#cfg-info'), b = $('#cfg-save');
   if (!vShow(ui.closest('.coll-i'), [[ui, cfgUrlErr(url)], [ki, cfgKeyErr(key)]])) return;
@@ -1630,7 +1643,7 @@ function showTab(id) {
   nav.querySelectorAll('button').forEach((b, i) => { const on = b.dataset.tab === id; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); if (on) nav.style.setProperty('--i', i); });
   nav.classList.toggle('on-add', id === 'tab-nhap');
   if (h.textContent !== TITLES[id]) { h.textContent = TITLES[id] || ''; h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap'); }
-  animSig.clear(); if (was !== id) thAll = {};
+  animSig.clear(); if (was !== id) { thAll = {}; hienMa(false); }
   renderAll(); window.scrollTo({ top: 0 });
   if (id === 'tab-nhap') noteHero.refresh(true); if (id === 'tab-vay') noteLoan.refresh();
 }
@@ -1644,7 +1657,7 @@ function renderAll() {
     renderToday(); renderAlerts();
   }
   if (active === 'tab-vay') renderLoans();
-  if (active === 'tab-cd') { renderBudgetForm(); renderCatalog(); setColl($('#connColl'), collOpen.has('conn') || !state.cfg.url); $('#cfg-ghiso').checked = conf().ghi_so !== false; seg($('#themeSeg'), 't', themeMode()); }
+  if (active === 'tab-cd') { renderBudgetForm(); renderCatalog(); setColl($('#connColl'), collOpen.has('conn') || !state.cfg.url); renderCfgTip(); $('#cfg-ghiso').checked = conf().ghi_so !== false; seg($('#themeSeg'), 't', themeMode()); }
   if (active === 'tab-ds') renderList();
   if (active === 'tab-th') {
     seg($('#th-view'), 'v', thView); const ct = thView === 'ct';
@@ -1836,6 +1849,13 @@ function init() {
   cu.addEventListener('blur', () => setErr(cu, cu.value.trim() ? cfgUrlErr(cu.value.trim()) : '')); ck.addEventListener('blur', () => setErr(ck, ck.value ? cfgKeyErr(ck.value) : ''));
   $('#cfg-people').addEventListener('blur', e => setErr(e.target, peopleErr())); $('#cfg-cats').addEventListener('blur', e => setErr(e.target, catsErr()));
   $('#cfg-save').onclick = saveConfig;
+  $('#keyEye').onclick = () => hienMa(ck.type === 'password');
+  $('#keyCopy').onclick = () => { const e = cfgKeyErr(ck.value); setErr(ck, e); if (!e) chepCfg(ck.value, 'Đã chép mã bí mật'); };
+  $('#cfgCopy').onclick = () => { if (vShow(cu.closest('.coll-i'), [[cu, cfgUrlErr(cu.value.trim())], [ck, cfgKeyErr(ck.value)]])) chepCfg(cu.value.trim() + '\n' + ck.value, 'Đã chép địa chỉ và mã. Sang app kia dán vào một trong hai ô'); };
+  [cu, ck].forEach(el => el.addEventListener('paste', e => {   // dán một lần được cả hai ô
+    const x = tachCfg(e.clipboardData && e.clipboardData.getData('text')); if (!x) return;
+    e.preventDefault(); cu.value = x.url; ck.value = x.key; setErr(cu, cfgUrlErr(x.url)); setErr(ck, cfgKeyErr(x.key)); toast('Đã điền địa chỉ và mã. Bấm Lưu và kiểm tra', 'ok');
+  }));
   $('#seedFile').onchange = e => { if (e.target.files[0]) importSeed(e.target.files[0]); e.target.value = ''; };
   $('#exportBtn').onclick = exportCsv;
   $('#reloadBtn').onclick = () => sync(false, true);
@@ -1848,7 +1868,7 @@ function init() {
   // mở lại app (đang chạy nền) thì lấy dữ liệu mới từ máy khác; qua ngày mới thì ô ngày về hôm nay
   let ngayMo = todayStr();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') { hienMa(false); return; }
     if (todayStr() !== ngayMo) {
       const cu = ngayMo.slice(0, 7), nay = todayStr().slice(0, 7);
       if (ngayVal() === ngayMo && !isEditing()) setNgay(todayStr());
