@@ -2,7 +2,7 @@
 /* ChiTieuHangNgay – PWA nhập & tổng hợp chi tiêu, đồng bộ với Google Sheet qua Apps Script.
  * Thành phần giao diện dùng chung (tờ tiền, khung trượt, thông báo, hỏi lại…) nằm ở ui.js. */
 
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 const DEFAULT_PEOPLE = ['Chồng', 'Vợ', 'Jun', 'Putin', 'Út', 'Chung'];
 const KINDS = ['Sinh hoạt', 'Phát sinh', 'Chung'];
 const QUICK_AMT = [10000, 15000, 20000, 25000, 30000, 36000, 40000, 50000, 100000, 200000, 500000];
@@ -104,10 +104,11 @@ async function sync(silent, forcePull) {
     // 'Failed to fetch' (Chrome) và 'Load failed' (Safari trên iPhone) đều là không kết nối được
     const msg = (e && /failed to fetch|load failed|networkerror/i.test(e.message) ? 'không kết nối được tới Apps Script. Kiểm tra mạng, địa chỉ /exec và quyền truy cập "Bất kỳ ai" của bản triển khai' : e.message);
     // lỗi nền cũng báo (mỗi lỗi một lần) để không bị kẹt "chờ gửi" mà không biết vì sao
-    if (!silent || (state.pending.length && msg !== lastSyncErr)) toast((state.pending.length ? 'Chưa gửi được: ' + msg + '. Dữ liệu vẫn lưu trên máy, app sẽ tự gửi lại.' : 'Chưa tải được: ' + msg + '.'), 'err', null, silent);
+    const n = state.pending.length;
+    if (!silent || (n && msg !== lastSyncErr)) baoLoi(n ? 'Chưa gửi được lên Google Sheet' : 'Chưa tải được dữ liệu mới', 'Lý do: ' + msg + '.' + (n ? ` ${n} thay đổi vẫn lưu trên máy, app sẽ tự gửi lại.` : ''), true);
     lastSyncErr = msg;
   } finally {
-    syncing = false; if (ok) { retryN = 0; lastSyncErr = ''; }
+    syncing = false; if (ok) { retryN = 0; lastSyncErr = ''; xongTB(); }
     renderAll();
     clearTimeout(retryTimer);
     if (state.pending.length && navigator.onLine) {
@@ -148,14 +149,14 @@ async function flushPending() {
   }
   for (const [name, value] of Object.entries(confs)) {
     const j = await apiPost({ action: 'setConfig', name, value }); state.config[name] = value;
-    if (j.lichVayLoi) setTimeout(() => toast('Chưa vẽ được sheet Lịch vay (app): ' + j.lichVayLoi, 'err'), 1600);
+    if (j.lichVayLoi) setTimeout(() => baoLoi('Chưa vẽ được sheet Lịch vay (app)', j.lichVayLoi), 1600);
   }
   save(LS.conf, state.config);
   const lastUp = new Map(ups.map(r => [r.id, r]));
   const loiSo = [];
   if (lastUp.size) { const j = await apiPost({ action: 'upsert', records: [...lastUp.values()] }); if (j.soThang) loiSo.push(...j.soThang.loi); }
   if (dels.length) { const j = await apiPost({ action: 'delete', ids: dels }); if (j.soThang) loiSo.push(...j.soThang.loi); }
-  if (loiSo.length) setTimeout(() => toast('Sổ tháng: ' + loiSo.join('; '), 'err'), 1600);
+  if (loiSo.length) setTimeout(() => baoLoi(`Sổ tháng có ${loiSo.length} chỗ cần xem lại`, loiSo.join('\n')), 1600);
   if (maps.length) await apiPost({ action: 'setMap', items: maps });
   // ghi nhận vào bản sao server rồi xóa hàng đợi
   const byId = new Map(state.server.map(r => [r.id, r]));
@@ -761,7 +762,7 @@ function hienMa(on) {
   const b = $('#keyEye'); $('#cfg-key').type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ẩn mã' : 'Hiện mã');
   b.querySelector('use').setAttribute('href', on ? '#i-eyeoff' : '#i-eye');
 }
-async function chepCfg(text, msg) { const ok = await chep(text); toast(ok ? msg : 'Máy không cho chép. Bấm hình con mắt, giữ vào mã rồi chọn Sao chép', ok ? 'ok' : 'err'); }
+async function chepCfg(text, msg) { const ok = await chep(text); hien(ok ? msg : 'Máy không cho chép. Bấm hình con mắt, giữ vào mã rồi chọn Sao chép', ok ? 'ok' : 'err'); }
 /** chữ chép từ nút "Chép cả hai" gồm địa chỉ và mã: tách ra để điền vào hai ô; không phải dạng đó thì trả về null */
 function tachCfg(t) { const m = /(https:\/\/script\.google\.com\/\S+\/exec)\s+(\S[^\r\n]*)/.exec(t || ''); return m && { url: m[1], key: m[2].trim() }; }
 async function saveConfig() {
@@ -863,14 +864,50 @@ function closeModal() {
   document.body.classList.remove('lock');
   sheetOut($('#modal'), $('#modal .modal-box'), () => { traNode(); $('#modalBody').innerHTML = ''; $('#modalBody').onclick = null; });
 }
-/** người dùng bấm ×, kéo xuống hoặc chạm ra ngoài: còn thay đổi chưa lưu thì hỏi lại */
-async function guardClose() {
-  if ($('#modal').hidden) return;
-  if (sigModal() !== modalSig) {
-    const box = $('#modal .modal-box'); box.style.transform = '';
-    if (!await ask('Bỏ các thay đổi?', 'Những gì vừa sửa sẽ không được lưu.', { ok: 'Bỏ thay đổi', no: 'Sửa tiếp', danger: true })) return;
-  }
-  closeModal();
+/** khung đang mở còn thay đổi chưa lưu thì hỏi lại; trả về true nếu bỏ được */
+async function boDuoc() {
+  if ($('#modal').hidden || sigModal() === modalSig) return true;
+  $('#modal .modal-box').style.transform = '';
+  return ask('Bỏ các thay đổi?', 'Những gì vừa sửa sẽ không được lưu.', { ok: 'Bỏ thay đổi', no: 'Sửa tiếp', danger: true });
+}
+/** người dùng bấm ×, kéo xuống hoặc chạm ra ngoài */
+async function guardClose() { if (!$('#modal').hidden && await boDuoc()) closeModal(); }
+
+/* ---------- danh sách thông báo (nút chuông) ---------- */
+const TB_MAX = 80;
+let tbs = load('cthn.tb', []);   // mới nhất đứng đầu: { t: lúc hiện, k: 'ok' | 'err' | '', m: nội dung, d: chi tiết, n: số lần, moi: lỗi chưa xem, tam: lỗi tự hết khi đồng bộ lại được }
+const tbGio = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const tbNgay = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+function ghiTB(m, k, d, tam) {
+  const t = Date.now(), dau = tbs[0], lap = dau && dau.m === m && dau.d === d && tbNgay(dau.t) === tbNgay(t);
+  if (lap) tbs.shift();   // vừa báo y hệt trong ngày: gộp lại, ghi số lần
+  tbs.unshift({ t, k: k || '', m, d, n: lap ? (dau.n || 1) + 1 : undefined, moi: d ? 1 : undefined, tam: tam ? 1 : undefined });
+  tbs = tbs.slice(0, TB_MAX); save('cthn.tb', tbs); renderTB();
+  const list = $('#tbList'); if (list) list.innerHTML = tbHtml();
+}
+/** đồng bộ lại được: lỗi gửi, tải trước đó coi như xong */
+function xongTB() {
+  const cho = tbs.filter(x => x.tam); if (!cho.length) return;
+  cho.forEach(x => { delete x.tam; delete x.moi; x.d += '\nĐã đồng bộ lại được lúc ' + tbGio(Date.now()) + '.'; }); save('cthn.tb', tbs); renderTB();
+}
+/** số lỗi chưa xem trên nút chuông */
+function renderTB() {
+  const n = tbs.filter(x => x.moi).length, el = $('#tbN'), hon = n > (+el.textContent || 0);
+  el.hidden = !n; el.textContent = n || ''; $('#tbBtn').setAttribute('aria-label', 'Thông báo' + (n ? `, ${n} lỗi chưa xem` : ''));
+  if (hon) { const b = $('#tbBtn'); b.classList.remove('rung'); void b.offsetWidth; b.classList.add('rung'); }
+}
+function tbHtml() {
+  if (!tbs.length) return '<p class="muted">Chưa có thông báo nào. App lưu, sửa, xóa khoản chi hay gặp lỗi khi gửi lên Google Sheet đều được ghi lại ở đây.</p>';
+  let cu = '';
+  return tbs.map(x => {
+    const ngay = tbNgay(x.t), h = ngay === cu ? '' : `<h3 class="tb-d">${dayTitle(ngay)}</h3>`; cu = ngay;
+    return `${h}<div class="tb${x.k ? ' t-' + x.k : ''}${x.moi ? ' moi' : ''}">${icon(x.k === 'err' ? 'i-warn' : x.k === 'ok' ? 'i-check' : 'i-bell')}<div><b>${esc(x.m)}</b>${x.d ? `<p>${esc(x.d)}</p>` : ''}</div><time>${tbGio(x.t)}${x.n ? `<br>${x.n} lần` : ''}</time></div>`;
+  }).join('');
+}
+async function openTB() {
+  if (!await boDuoc()) return;
+  openModal('Thông báo', `<div id="tbList">${tbHtml()}</div>`);
+  tbs.forEach(x => { delete x.moi; }); save('cthn.tb', tbs); renderTB();
 }
 
 /* ---------- khoản vay ---------- */
@@ -1036,7 +1073,7 @@ function vShow(box, errs) {
   vClear(box);
   errs = errs.filter(x => x[0] && x[1]);
   errs.forEach(([inp, msg]) => { const w = inp.closest('.fld, .lrow'); if (!w) return; w.classList.add('invalid'); const e = w.querySelector(':scope > .err'); if (e && !e.textContent) e.textContent = msg; });
-  if (errs.length) { const f = errs[0][0]; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); toast(errs.length > 1 ? 'Còn ' + errs.length + ' chỗ cần sửa, xem chữ đỏ' : errs[0][1], 'err'); }
+  if (errs.length) { const f = errs[0][0]; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); hien(errs.length > 1 ? 'Còn ' + errs.length + ' chỗ cần sửa, xem chữ đỏ' : errs[0][1], 'err'); }
   return !errs.length;
 }
 /** định dạng tiền khi gõ, xóa báo lỗi khi sửa */
@@ -1204,7 +1241,7 @@ const buocVuot = s => (s === (vuotKe || s) ? 1 : -1);
 /** nhớ chiều vuốt sang tháng kế và báo cho biết, kèm nút đổi lại phòng khi lần đầu vuốt nhầm */
 function nhoChieuVuot(s) {
   vuotKe = s; save('cthn.vuotke', s);
-  toast(`Vuốt sang ${s > 0 ? 'phải' : 'trái'} là tháng kế`, 'ok', { label: 'Đổi chiều', run: () => nhoChieuVuot(-s) });
+  hien(`Vuốt sang ${s > 0 ? 'phải' : 'trái'} là tháng kế`, 'ok', { label: 'Đổi chiều', run: () => nhoChieuVuot(-s) });
 }
 function doiThangVay(m) {
   const nay = todayStr().slice(0, 7), cu = vayThang || nay; if (!m || m === cu) return;
@@ -1893,6 +1930,7 @@ function init() {
   $('#themeBtn').onclick = () => setTheme(isDark() ? 'light' : 'dark');
   $('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.t); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeMode() === 'auto') setTheme(); });
+  $('#tbBtn').onclick = openTB; renderTB();
   $('#syncBtn').onclick = () => sync(); $('#syncHero').onclick = e => { if (e.target.closest('[data-sync]')) sync(); };
   addEventListener('scroll', () => $('#topbar').classList.toggle('stuck', window.scrollY > 3), { passive: true });
   let rs, dt = isPhone(); addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { Note.all.forEach(n => n.refresh(true)); if (dt !== isPhone()) { dt = isPhone(); renderAll(); } else if (thView === 'ct' && $('#tab-th').classList.contains('active')) renderCompare(); }, 180); });

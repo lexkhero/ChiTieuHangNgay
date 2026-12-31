@@ -10,6 +10,7 @@
  * Vị trí đã ghi lưu ở cột "vitri" của ChiTieuApp dạng "Tháng 12/2026!B18" (ô tiền; ô tên ở bên trái),
  * giống cột ghi chú của dữ liệu nạp từ sổ cũ. Sửa/xóa trên app sẽ sửa/xóa đúng ô đó,
  * nhưng chỉ khi ô vẫn còn đúng tên và số tiền cũ (để không ghi đè thứ bạn đã tự sửa trên sổ).
+ * Sổ bị chèn hoặc xóa dòng làm vị trí đã lưu bị lệch thì tự dò lại ô (xem timO_).
  *
  * Cấu hình (CaiDatApp): ghi_so = false để tắt; so_mau = tên sheet làm mẫu khi tạo sổ tháng mới.
  */
@@ -144,16 +145,55 @@ function khop_(sh, o, old) {
   return Math.round(tien) === Math.round(Number(old.tien) || 0) && (ten === '' || fold_(ten) === fold_(old.ten));
 }
 
-/** Xóa khoản cũ khỏi sổ. Trả về true nếu đã xóa. */
-function xoaKhoiSo_(vitri, old) {
-  const o = tachVitri_(vitri); if (!o) return false;
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(o.ten);
-  if (!sh || o.cot < 2 || !khop_(sh, o, old)) return false;
-  const tenCu = sh.getRange(o.dong, o.cot - 1).getValue();
-  const giuTieuDe = CHUNG_TIEU_DE.map(fold_).indexOf(fold_(tenCu)) >= 0;
-  if (giuTieuDe) sh.getRange(o.dong, o.cot).clearContent();
-  else sh.getRange(o.dong, o.cot - 1, 1, 2).clearContent();
-  return true;
+/* Khoản vừa xử lý trong lượt gọi này mà ChiTieuApp chưa kịp ghi: id -> khoản mới, null là đã xóa. Mỗi lượt gọi web là một lần chạy mới nên biến này luôn bắt đầu trống. */
+const vuaLam_ = {};
+let dsApp_ = null;
+const giong_ = (ten, tien, old) => fold_(ten) === fold_(old.ten) && Math.round(Number(tien) || 0) === Math.round(Number(old.tien) || 0);
+
+/** Số khoản trên app giống hệt khoản old: cùng sổ, cùng cột, cùng tên và số tiền. */
+function soKhoanGiong_(o, old) {
+  if (!dsApp_) dsApp_ = readAll_(SHEET_DATA, COLS);
+  const ds = {}; dsApp_.forEach(r => { ds[r.id] = r; }); Object.assign(ds, vuaLam_);
+  return Object.keys(ds).filter(id => {
+    const r = ds[id], p = r && tachVitri_(vitriCua_(r));
+    return p && p.ten === o.ten && p.cot === o.cot && laChung_(r) === laChung_(old) && giong_(r.ten, r.tien, old);
+  }).length;
+}
+
+/**
+ * Tìm ô đang giữ khoản old, trả về { sh, dong, cot } (cot là cột tiền) hoặc null.
+ * Ô đã lưu còn khớp thì dùng luôn. Không khớp thì thường là sổ đã bị chèn dòng: khối Chung hết chỗ, app chèn thêm một dòng
+ * và mọi khoản của từng người bên dưới lùi xuống. Khi đó dò theo tên và số tiền, chỉ trong đúng cột, đúng khối.
+ * Số ô khớp ít hơn số khoản giống hệt trên app nghĩa là có ô đã bị sửa tay: không đoán, trả về null.
+ */
+function timO_(old) {
+  const o = tachVitri_(vitriCua_(old)), sh = o && SpreadsheetApp.getActiveSpreadsheet().getSheetByName(o.ten);
+  if (!sh || o.cot < 2) return null;
+  if (o.dong <= sh.getMaxRows() && khop_(sh, o, old)) return { sh: sh, dong: o.dong, cot: o.cot };
+  let L; try { L = bocSo_(sh); } catch (e) { return null; }     // sổ cũ không đúng mẫu: không dò được
+  const chung = laChung_(old), tu = chung ? L.chungTu : L.dataTu, den = chung ? L.chungDen - 1 : sh.getLastRow();
+  if (!tu || den < tu) return null;
+  const dung = []; let trong = 0;                               // trong: ô khớp tiền nhưng không có tên (các dòng gộp "Đi chợ")
+  sh.getRange(tu, o.cot - 1, den - tu + 1, 2).getValues().forEach((x, i) => {
+    if (x[1] === '') return;
+    if (giong_(x[0], x[1], old)) dung.push(tu + i); else if (x[0] === '' && giong_(old.ten, x[1], old)) trong++;
+  });
+  if (!dung.length || dung.length + trong < soKhoanGiong_(o, old)) return null;
+  dung.sort((a, b) => Math.abs(a - o.dong) - Math.abs(b - o.dong));
+  return { sh: sh, dong: dung[0], cot: o.cot };
+}
+
+/** Xóa khoản đang nằm ở ô o; dòng có tiêu đề cố định (Tiền điện, Đi chợ…) chỉ xóa số tiền. */
+function xoaO_(o) {
+  const giuTieuDe = CHUNG_TIEU_DE.map(fold_).indexOf(fold_(o.sh.getRange(o.dong, o.cot - 1).getValue())) >= 0;
+  if (giuTieuDe) o.sh.getRange(o.dong, o.cot).clearContent();
+  else o.sh.getRange(o.dong, o.cot - 1, 1, 2).clearContent();
+}
+
+/** Câu báo khi không tìm thấy ô của khoản cũ. */
+function khongThay_(old) {
+  return 'Không thấy khoản cũ "' + old.ten + '" ' + vnd_(old.tien) + ' ở ' + (laChung_(old) ? 'khối Chung' : 'cột ' + old.nguoi + ', ' + old.loai) + ' trên sổ ' + tachVitri_(vitriCua_(old)).ten
+    + ', có thể ô đã được sửa tay. Nếu khoản cũ vẫn còn trên sổ thì xóa tay, kẻo bị tính hai lần';
 }
 
 /** vị trí đang ghi của một khoản (app ghi vào vitri; dữ liệu nạp từ sổ cũ ghi ở ghichu) */
@@ -178,20 +218,19 @@ function dongBoSo_(recs, oldMap, cfg) {
       }
       const doi = ['ten', 'thang', 'nguoi', 'loai'].some(k => String(old[k]) !== String(rec[k])) || Math.round(+old.tien) !== Math.round(+rec.tien);
       if (!doi) return;
-      if (vt) {
-        const o = tachVitri_(vt), sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(o.ten);
-        if (khoiCua_(old) === khoiCua_(rec) && sh && khop_(sh, o, old)) {   // cùng khối: sửa tại chỗ
-          const tenCu = sh.getRange(o.dong, o.cot - 1).getValue();
-          const giu = CHUNG_TIEU_DE.map(fold_).indexOf(fold_(tenCu)) >= 0 && fold_(tenCu) === fold_(rec.ten);
-          if (giu) sh.getRange(o.dong, o.cot).setValue(+rec.tien);
-          else sh.getRange(o.dong, o.cot - 1, 1, 2).setValues([[rec.ten, +rec.tien]]);
-          rec.vitri = vt; kq.ghi++;
-          return;
-        }
-        if (!xoaKhoiSo_(vt, old)) kq.loi.push('Không xóa được "' + old.ten + '" ở ' + vt + ' (ô trên sổ đã bị sửa tay), hãy xóa tay');
+      const o = vt ? timO_(old) : null;
+      if (o && khoiCua_(old) === khoiCua_(rec)) {   // cùng khối: sửa tại chỗ
+        const tenCu = o.sh.getRange(o.dong, o.cot - 1).getValue();
+        const giu = CHUNG_TIEU_DE.map(fold_).indexOf(fold_(tenCu)) >= 0 && fold_(tenCu) === fold_(rec.ten);
+        if (giu) o.sh.getRange(o.dong, o.cot).setValue(+rec.tien);
+        else o.sh.getRange(o.dong, o.cot - 1, 1, 2).setValues([[rec.ten, +rec.tien]]);
+        rec.vitri = o.sh.getName() + '!' + colChu_(o.cot) + o.dong; kq.ghi++; vuaLam_[rec.id] = rec;
+        return;
       }
+      if (o) xoaO_(o); else if (vt) kq.loi.push(khongThay_(old));
       rec.vitri = ghiVaoSo_(rec, cfg); if (rec.vitri) kq.ghi++;
       if (vt && rec.ghichu === vt) rec.ghichu = '';
+      vuaLam_[rec.id] = rec;
     } catch (e) { kq.loi.push(rec.ten + ': ' + e.message); }
   });
   return kq;
@@ -202,8 +241,8 @@ function xoaSo_(olds, cfg) {
   const kq = { xoa: 0, loi: [] };
   if (cfg.ghi_so === false) return kq;
   olds.forEach(old => {
-    const vt = vitriCua_(old); if (!vt) return;
-    try { if (xoaKhoiSo_(vt, old)) kq.xoa++; else kq.loi.push('Không xóa được "' + old.ten + '" ở ' + vt + ' (ô trên sổ đã bị sửa tay), hãy xóa tay'); }
+    if (!vitriCua_(old)) return;
+    try { const o = timO_(old); if (o) { xoaO_(o); kq.xoa++; } else kq.loi.push(khongThay_(old)); vuaLam_[old.id] = null; }
     catch (e) { kq.loi.push(old.ten + ': ' + e.message); }
   });
   return kq;

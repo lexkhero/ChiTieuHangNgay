@@ -5,7 +5,7 @@
  *   sheetIn / sheetOut / dragClose   khung trượt từ dưới lên, kéo xuống để đóng
  *   swipeX / slideX   vuốt ngang để sang trang khác, nội dung cũ trượt ra, nội dung mới trượt vào
  *   ask        hộp hỏi lại (thay confirm của Safari)
- *   toast      thông báo; trên iPhone X trượt ra từ tai thỏ, có thể kèm nút Hoàn tác
+ *   toast / baoLoi   thông báo; trên iPhone X trượt ra từ tai thỏ, có thể kèm nút Hoàn tác, và được lưu lại ở nút chuông (ghiTB, openTB trong app.js)
  *   seg        nút chọn 1 trong vài mục, có ô trượt
  *   initKeyboard, initPull   nút Lưu nổi trên bàn phím; kéo trang xuống để đồng bộ
  * Chỉ dùng tính năng có trên iOS 16 (bản cao nhất của iPhone X). */
@@ -181,18 +181,22 @@ function ask(title, msg, opt = {}) {
 
 /* ---------- thông báo ---------- */
 let toastTimer, toastSau = null;
-/** type: 'ok' | 'err'; act: { label, run } – nút bên phải, ví dụ Hoàn tác */
-function toast(msg, type, act, nen) {
+/** hiện và lưu vào danh sách Thông báo. type: 'ok' | 'err'; act: { label, run } – nút bên phải, ví dụ Hoàn tác */
+function toast(msg, type, act) { ghiTB(msg, type); hien(msg, type, act); }
+/** lỗi khi gửi, tải ở phía sau: chỉ hiện ý chính kèm nút Xem, phần dài nằm trong danh sách Thông báo. tam: lỗi tự hết khi đồng bộ lại được */
+function baoLoi(msg, chiTiet, tam) { ghiTB(msg, 'err', chiTiet, tam); hien(msg, 'err', { label: 'Xem', run: openTB }, true); }
+/** chỉ hiện, không lưu lại: nhắc ngay tại ô nhập, đã chép… */
+function hien(msg, type, act, nen) {
   const el = document.querySelector('#status');
-  if (nen && !el.hidden && el.querySelector('button')) { toastSau = [msg, type]; return; }   // việc chạy nền: chờ, không che mất nút Hoàn tác
+  if (nen && !el.hidden && el.querySelector('button')) { toastSau = [msg, type, act]; return; }   // việc chạy nền: chờ, không che mất nút Hoàn tác
   clearTimeout(toastTimer); toastSau = null;
   el.className = 'status' + (type ? ' t-' + type : ''); el.hidden = true;
   el.innerHTML = `${icon(type === 'err' ? 'i-warn' : type === 'ok' ? 'i-check' : 'i-bell')}<span>${esc(msg)}</span>${act ? `<button type="button">${esc(act.label)}</button>` : ''}`;
   void el.offsetWidth; el.hidden = false;
-  const xong = () => { el.hidden = true; el.classList.remove('out'); if (toastSau) toast(...toastSau); };
+  const xong = () => { el.hidden = true; el.classList.remove('out'); if (toastSau) hien(...toastSau); };
   const hide = () => { clearTimeout(toastTimer); if (el.hidden) return; if (reduceMotion()) return xong(); el.classList.add('out'); toastTimer = setTimeout(xong, 220); };
   el.onclick = e => { if (e.target.closest('button')) { hide(); act.run(); } else hide(); };
-  toastTimer = setTimeout(hide, act ? 5500 : type === 'err' ? 6500 : 3600);
+  toastTimer = setTimeout(hide, Math.max(act ? 5500 : type === 'err' ? 6500 : 3600, 2000 + msg.length * 70));   // câu dài thì hiện lâu hơn cho kịp đọc
 }
 
 /* ---------- vuốt ngang ---------- */

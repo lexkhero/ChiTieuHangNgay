@@ -1,3 +1,11 @@
+> **Bản 4.6 – nút chuông để xem lại thông báo. CẦN CẬP NHẬT 1 FILE APPS SCRIPT (`SoThang`).**
+> Mọi thông báo đã hiện đều nằm trong hình chuông ở góc trên, số đỏ là lỗi chưa xem. Thông báo dài hiện lâu hơn.
+> Sửa lỗi ghi sổ tháng: khối Chung hết chỗ thì app chèn thêm dòng, đẩy các khoản bên dưới lùi xuống; sau đó sửa hoặc xóa những khoản ấy trên app
+> thì khoản cũ vẫn sót lại trên sổ. Bản mới tự dò lại đúng ô. Cách cập nhật:
+> 1. Mở Google Sheet "Tính tiền hàng tháng" → **Tiện ích mở rộng → Apps Script** → mở file `SoThang`.
+> 2. Xóa hết, dán lại toàn bộ `apps-script/SoThang.gs` mới, bấm **Lưu**.
+> 3. **Triển khai → Quản lý triển khai** → bút chì → **Phiên bản: Phiên bản mới** → **Triển khai**. URL /exec giữ nguyên.
+
 > **Bản 4.5 – đổi được chiều vuốt.** Lần vuốt đầu tiên có thông báo chiều nào là tháng kế, vuốt nhầm thì bấm **Đổi chiều**.
 
 > **Bản 4.4 – vuốt ngang ở đầu tab Khoản vay để xem tháng kế.** Lần đầu vuốt chiều nào thì chiều đó là tháng kế, vuốt ngược lại là tháng trước.
@@ -33,7 +41,7 @@
 > 5. Trong app: Cài đặt → "Ghi vào sổ tháng" → bấm **Ghi bù khoản chưa có trên sổ** để đưa các khoản đã nhập trên app trước đó vào sổ.
 > Cách ghi: khoản Chung vào khối Tiêu đề / Thực chi (ô có sẵn như Tiền điện thì điền vào đúng dòng đó), khoản của từng người vào cột
 > Sinh hoạt / Phát sinh của người đó, dòng trống đầu tiên. Tháng chưa có sheet thì tạo từ sheet mẫu "Tháng 11/2026".
-> Sửa / xóa trên app sẽ sửa / xóa đúng ô đó, trừ khi ô trên sổ đã bị sửa tay (khi đó app báo để bạn tự xử lý).
+> Sửa / xóa trên app sẽ sửa / xóa đúng ô đó, trừ khi ô trên sổ đã bị sửa tay (khi đó app báo, xem ở hình chuông).
 
 > **Bản 3.11** (xem số phiên bản ở cuối tab Cài đặt): giao diện viết lại đạt chuẩn tương phản, ô chọn có nút × bỏ chọn,
 > so sánh cùng kỳ trong Tổng hợp, thêm thành viên / hạng mục trong Cài đặt, đồng bộ nhẹ hơn (không tải lại toàn bộ sau mỗi lần lưu).
@@ -198,6 +206,10 @@ Thanh dưới: Danh sách, Tổng hợp, nút **+** (Nhập), Khoản vay, Cài 
 - Phía trên có **cảnh báo** khoản vay sắp đến hạn, hạng mục sắp vượt hoặc đã vượt ngân sách; bấm để xem đủ hoặc ẩn đến ngày mai.
 - Mất mạng vẫn nhập được. Khoản chi hiện chữ "chờ gửi" và tự gửi lên Sheet khi có mạng. Bấm nhãn trạng thái ở góc trên để gửi ngay; lý do chưa gửi được xem ở đầu tab Cài đặt.
 
+### Thông báo (hình chuông ở góc trên)
+- Xem lại mọi thông báo đã hiện: đã lưu, đã sửa, đã xóa, lỗi gửi lên Google Sheet, chỗ cần xem lại trên sổ tháng. Số đỏ là lỗi chưa xem.
+- Danh sách chỉ lưu trên máy đang dùng, giữ 80 thông báo gần nhất.
+
 ### Danh sách
 - Bấm tên tháng để mở lịch chọn tháng, có sẵn tổng chi từng tháng. Bấm vào hình người ở trên để lọc, tìm theo tên không cần dấu, xem theo người hoặc theo ngày.
 - Theo người: bấm vào tên để mở hoặc thu gọn khoản chi của người đó; "Mở hết" / "Thu gọn hết" cho cả danh sách.
@@ -239,4 +251,5 @@ Thanh dưới: Danh sách, Tổng hợp, nút **+** (Nhập), Khoản vay, Cài 
 | "LoanEngine is not defined" trong Apps Script | Chưa làm bước 1.3 (thêm file LoanEngine.gs). |
 | Trang GitHub báo 404 | Chờ thêm vài phút. Kiểm tra `index.html` có nằm ngay ở thư mục gốc của repo không. |
 | Sửa Code.gs mà không có tác dụng | Phải triển khai **Phiên bản mới** (xem ghi chú ở bước 1.6). |
+| "Sổ tháng có … chỗ cần xem lại" | Bấm hình chuông để đọc. Thường là ô trên sổ tháng đã được sửa tay nên app không dám sửa; mở sổ tháng, tìm khoản cũ và xóa tay nếu còn. |
 | Không nhận được Telegram | Chạy hàm `thuTelegram` và xem nhật ký thực thi. Kiểm tra lại token, chat id, và đã nhắn cho bot ít nhất một lần chưa. |
